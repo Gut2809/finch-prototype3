@@ -110,3 +110,7 @@ label.filebtn{cursor:pointer;display:inline-block}
   table.t{display:block;overflow-x:auto;max-width:100%}
   .metric .v{font-size:1.5rem}
 }
+
+/* ---- UX round 1b: key figures two per row on phones, readable step labels, logo touch target ---- */
+.brand{min-height:44px}
+@media (max-width:700px){.g4{grid-template-columns:1fr 1fr;gap:10px}.metric{padding:12px}.steps div{font-size:.8rem}}
