@@ -628,7 +628,9 @@ const I18N = {
 ],
 "ab10_note": "The public limit is 30 minutes and 1 GB, but the 30-minute tests used a 354 MB file. Files near 1 GB and higher resolutions were not benchmarked, so a 30-minute recording is not guaranteed to finish in about ten minutes. Shorter recordings (1 to 5 minutes) are recommended.",
 "ab11_h": "Licensing and commercial use",
-"ab11_p": "FINCH uses third-party open-source software and a pre-trained detection model. Some of these (for example the Ultralytics YOLO family) have licence terms that may restrict commercial use or require a commercial licence. Removing a disclaimer does not change those terms. Any future commercial version would need a licence review (or a replacement model) first."
+"ab11_p": "FINCH uses third-party open-source software and a pre-trained detection model. Some of these (for example the Ultralytics YOLO family) have licence terms that may restrict commercial use or require a commercial licence. Removing a disclaimer does not change those terms. Any future commercial version would need a licence review (or a replacement model) first.",
+"lim_last": "Last verified limits (the server is not answering, so these may have changed): CCTV up to 30 minutes and 1 GB per file (mp4, mov, avi, mkv, m4v); POS reports as Excel (.xlsx) or CSV up to 50 MB. Shorter recordings of 1 to 5 minutes work best.",
+"btn_explore_soba": "Explore the Soba House case study"
 },
 "th": {
 "prototype3": "ต้นแบบที่ 3",
@@ -1258,6 +1260,8 @@ const I18N = {
 ],
 "ab10_note": "ขีดจำกัดสาธารณะคือ 30 นาทีและ 1 GB แต่การทดสอบ 30 นาทีใช้ไฟล์ 354 MB ยังไม่ได้ทดสอบไฟล์ขนาดใกล้ 1 GB และความละเอียดที่สูงกว่านี้ จึงไม่รับประกันว่าวิดีโอ 30 นาทีจะเสร็จในราว 10 นาที แนะนำให้ใช้วิดีโอสั้น 1 ถึง 5 นาที",
 "ab11_h": "สิทธิ์การใช้งานและการนำไปใช้เชิงพาณิชย์",
-"ab11_p": "FINCH ใช้ซอฟต์แวร์โอเพนซอร์สของบุคคลที่สามและโมเดลตรวจจับที่ฝึกมาก่อนแล้ว บางส่วน (เช่นตระกูล Ultralytics YOLO) มีเงื่อนไขสัญญาอนุญาตที่อาจจำกัดการใช้เชิงพาณิชย์หรือต้องซื้อสัญญาอนุญาตเชิงพาณิชย์ การลบข้อความปฏิเสธความรับผิดไม่ได้เปลี่ยนเงื่อนไขเหล่านี้ หากจะทำเวอร์ชันเชิงพาณิชย์ในอนาคตต้องตรวจสอบสัญญาอนุญาต (หรือเปลี่ยนโมเดล) ก่อน"
+"ab11_p": "FINCH ใช้ซอฟต์แวร์โอเพนซอร์สของบุคคลที่สามและโมเดลตรวจจับที่ฝึกมาก่อนแล้ว บางส่วน (เช่นตระกูล Ultralytics YOLO) มีเงื่อนไขสัญญาอนุญาตที่อาจจำกัดการใช้เชิงพาณิชย์หรือต้องซื้อสัญญาอนุญาตเชิงพาณิชย์ การลบข้อความปฏิเสธความรับผิดไม่ได้เปลี่ยนเงื่อนไขเหล่านี้ หากจะทำเวอร์ชันเชิงพาณิชย์ในอนาคตต้องตรวจสอบสัญญาอนุญาต (หรือเปลี่ยนโมเดล) ก่อน",
+"lim_last": "ขีดจำกัดที่ตรวจสอบล่าสุด (เซิร์ฟเวอร์ไม่ตอบสนอง จึงอาจเปลี่ยนแปลงแล้ว): วิดีโอกล้องวงจรปิดยาวไม่เกิน 30 นาทีและไม่เกิน 1 GB ต่อไฟล์ (mp4, mov, avi, mkv, m4v) รายงาน POS เป็น Excel (.xlsx) หรือ CSV ไม่เกิน 50 MB ควรใช้วิดีโอสั้น 1 ถึง 5 นาที",
+"btn_explore_soba": "ดูกรณีศึกษา Soba House"
 }
 };

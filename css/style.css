@@ -87,3 +87,4 @@ video{max-width:100%;background:#000}
   .tabs{position:static}.guide .pair{grid-template-columns:1fr}
   h2[id],h3[id],section[id]{scroll-margin-top:70px}
 }
+@media (max-width:700px){.brand small{display:none}}

@@ -213,10 +213,10 @@ const Analyze = (() => {
   /* ---------------- offline gate ---------------- */
   function offline() { return SRV.state !== "online" && SRV.state !== "checking"; }       /* offline, unreachable or blocked: submissions are disabled in all three */
   function downNote() {
-    if (SRV.state === "offline") return `<div class="note bad"><strong>${esc(t("offline_msg"))}</strong></div>`;
+    if (SRV.state === "offline") return `<div class="note bad"><strong>${esc(t("offline_msg"))}</strong><p><a class="btn" href="#/example">${esc(t("btn_explore_soba"))}</a></p></div>`;
     if (SRV.state === "unreachable" || SRV.state === "blocked") {
       const msg = SRV.state === "blocked" ? t("msg_blocked", { code: SRV.code || "?" }) : t("msg_unreachable");
-      return `<div class="note warn"><strong>${esc(msg)}</strong><p class="small">${esc(t("msg_explore"))} <button class="btn sec small" id="recheck">${esc(t("btn_recheck"))}</button></p></div>`;
+      return `<div class="note warn"><strong>${esc(msg)}</strong><p class="small">${esc(t("msg_explore"))} <button class="btn sec small" id="recheck">${esc(t("btn_recheck"))}</button></p><a class="btn" href="#/example">${esc(t("btn_explore_soba"))}</a></div>`;
     }
     return "";
   }
@@ -471,7 +471,7 @@ const Analyze = (() => {
   // The limits come from the live server. Until the server has answered (or while it is offline) show "checking", never "?".
   function limHtml() {
     const L = lim();
-    if (!L) return `<strong>${esc(t("lim_title"))}</strong><ul><li>${esc(t(offline() ? "lim_unknown_off" : "lim_unknown"))}</li></ul>`;
+    if (!L) return `<strong>${esc(t("lim_title"))}</strong><ul><li>${esc(t(offline() ? "lim_last" : "lim_unknown"))}</li></ul>`;
     const size = L.max_video_mb >= 1024 ? (L.max_video_mb / 1024) + " GB" : L.max_video_mb + " MB";
     return `<strong>${esc(t("lim_title"))}</strong><ul><li>${esc(t("lim_cctv", { min: L.max_video_minutes, size }))}</li><li>${esc(t("lim_pos", { mb: L.max_pos_mb }))}</li><li>${esc(t("lim_rec"))}</li><li>${esc(t("lim_queue", { n: L.max_waiting_jobs }))}</li><li>${esc(t("lim_keep", { h: L.retention_hours }))}</li></ul>`;
   }
