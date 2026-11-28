@@ -633,7 +633,7 @@ const Analyze = (() => {
       body = `<p>${esc(t("exp_intro"))}</p><div class="row">${C ? `<button class="btn sec" data-dl="occupancy">${esc(t("exp_occ"))}</button>` : ""}${P ? `<button class="btn sec" data-dl="pos">${esc(t("exp_pos"))}</button>` : ""}${R.combined && R.combined.status === "ok" ? `<button class="btn sec" data-dl="combined">${esc(t("exp_cmb"))}</button>` : ""}</div>
         <div class="note warn">${esc(t("exp_expire", { h: (lim() || {}).retention_hours || 24 }))}</div><button class="btn danger" id="deldata">${esc(t("btn_delete_data"))}</button>`;
     }
-    return `<h1>${esc(S.name || R.restaurant)}</h1><p>${badge("new", "b_new")}<span class="srvchip"></span></p>${stepsBar()}${S.st && S.st.declared && S.st.declared.demo ? `<div class="note warn"><strong>${esc(t("demo_banner_t"))}</strong> ${esc(t("demo_banner"))}</div>` : ""}
+    return `<h1>${esc(S.name || R.restaurant)}</h1><p>${badge("new", S.st && S.st.declared && S.st.declared.demo ? "b_demo" : "b_new")}<span class="srvchip"></span></p>${stepsBar()}${S.st && S.st.declared && S.st.declared.demo ? `<div class="note warn"><strong>${esc(t("demo_banner_t"))}</strong> ${esc(t("demo_banner"))}</div>` : ""}
       <nav class="tabs">${tabs.map(k => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" aria-pressed="${S.tab === k}">${esc(t("tab_" + k))}</button>`).join("")}</nav>${body}
       <p><button class="btn sec" id="newone">${esc(t("btn_new"))}</button></p>`;
   }
