@@ -44,7 +44,7 @@ DYNAMIC = (["nav_home", "cmb_noclock", "s_upload", "s_config", "s_process", "s_r
            + [f"ev_{c}{y}" for c in ("pos_zero_net", "pos_negative_net", "pos_high_discount", "pos_bills_no_customers", "pos_customers_no_bills", "pos_sales_high",
                                       "pos_spend_high", "pos_spend_low", "busy_low_sales") for y in ("", "_h")]
            + [f"rec_{x}" for x in ("seat_utilisation", "peak_window", "short_clip_caution", "review_discounts", "staff_busy_hour", "investigate_busy_low_sales")]
-           + [f"e_{x}" for x in ("generic", "network", "consent_required", "bad_request", "bad_type", "too_large", "too_long", "too_many_rows", "pos_unreadable", "unreadable_file", "unsupported_video",
+           + [f"e_{x}" for x in ("generic", "network", "consent_required", "bad_request", "bad_type", "too_large", "too_long", "too_many_rows", "pos_unreadable", "unreadable_file", "unsupported_video", "video_too_small",
                                   "queue_full", "storage_full", "not_accepting", "rate_limited", "offset_mismatch", "incomplete", "mapping_required", "mapping_invalid",
                                   "tables_required", "bad_table_label", "bad_polygon", "polygon_outside", "bad_datetime", "not_ready", "not_found", "server_restarted", "processing_failed")])
 used |= set(DYNAMIC)
