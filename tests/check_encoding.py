@@ -75,6 +75,11 @@ need(html, THAI_LANGUAGE_NAME[:0] + th(0x0E15, 0x0E49, 0x0E2D, 0x0E07), "index.h
 for m in re.finditer(r"([^\n]{0,30})[Aa]nalyzes\b", i18n):
     if re.search(r"(?i)\b(new|many|more|few|two|three|these|those|of)\s+analyzes\b", m.group(0)):
         problems.append(f"js/i18n.js: plural noun spelled 'analyzes': {m.group(0)!r}")
+if "4,233 to 5,164" in app:
+    problems.append("js/app.js: English word 'to' hard-coded in the benchmark table (it is shown in the Thai page too)")
+m = re.search(r"\)[" + chr(0x0E01) + "-" + chr(0x0E3A) + "]", i18n)
+if m:
+    problems.append("js/i18n.js: no space between a closing bracket and Thai text near " + ascii(i18n[max(0, m.start() - 20):m.start() + 12]))
 for key in ("path_a_n", "hero_h", "msg_unreachable"):
     if i18n.count(f'"{key}"') != 2:
         problems.append(f"js/i18n.js: key {key} should appear once per language")
