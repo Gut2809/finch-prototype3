@@ -46,7 +46,15 @@ const Analyze = (() => {
   };
   let pollTimer = null, lastDraw = 0;
   const lim = () => (SRV.health && SRV.health.limits) || null;
-  const errText = (e) => { if (!e) return ""; const c = e.error || e.code || "network"; return t("e_" + c, e.params || {}) !== "e_" + c ? t("e_" + c, e.params || {}) : t("e_generic") + " (" + c + ")"; };
+  const errText = (e) => {
+    if (!e) return "";
+    let c = e.error || e.code || "network", p = Object.assign({}, e.params || {});
+    if (c === "rate_limited") {                                  /* show minutes, never thousands of seconds */
+      const s = +p.retry_s || 60;
+      if (s <= 60) c = "rate_limited_soon"; else p.minutes = Math.ceil(s / 60);
+    }
+    return t("e_" + c, p) !== "e_" + c ? t("e_" + c, p) : t("e_generic") + " (" + c + ")";
+  };
   const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1);
   const hms = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ":" : "") + String(m).padStart(h ? 2 : 1, "0") + ":" + String(x).padStart(2, "0"); };
   const clockAt = (iso, s) => { if (!iso) return null; const d = new Date(iso + (iso.length === 16 ? ":00" : "")); d.setSeconds(d.getSeconds() + s); return d.toTimeString().slice(0, 8); };
@@ -108,6 +116,7 @@ const Analyze = (() => {
       if (r && r.ok) { off = (await r.json()).received; tries = 0; S.up[kind] = off; S.up.speed = (S.up.cctv + S.up.pos) / Math.max(1, (Date.now() - S.up.started) / 1000); tick(); continue; }
       const j = r ? await jerr(r) : { error: "network" };
       if (j.error === "offset_mismatch") { off = j.params.received; continue; }              /* resume exactly where the server stopped */
+      if (j.error === "rate_limited" && j.params && j.params.retry_s <= 60 && tries++ < 6) { await new Promise(res => setTimeout(res, (j.params.retry_s + 1) * 1000)); continue; }   /* a short pause: wait, do not fail the upload */
       if (j.error === "network" || (r && r.status >= 500)) {
         if (++tries > 6) throw j;
         await new Promise(res => setTimeout(res, 1500 * tries));
