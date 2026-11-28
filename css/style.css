@@ -45,6 +45,7 @@ input[type=file]{width:100%}
 .bar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--brand);transition:width .3s}
 table.t{width:100%;border-collapse:collapse;font-size:.92rem}table.t th,table.t td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 table.t th{background:var(--soft);font-weight:700}.scroll{overflow-x:auto}
+.hint{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--soft)}
 tr.hl td{background:var(--soft);font-weight:600}
 .stage{display:flex;gap:10px;align-items:center;padding:6px 0}.stage .i{width:22px;text-align:center}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}

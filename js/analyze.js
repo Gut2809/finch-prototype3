@@ -180,17 +180,19 @@ const Analyze = (() => {
     const cv = $("#zcanvas"), f = S.cfg.frame;
     if (!cv || !f) return;
     const k = cv.width / f.w, g = cv.getContext("2d");
+    /* Sizes are in screen pixels, converted to canvas pixels, so lines and labels stay readable on a phone as well as on a desktop. */
+    const u = cv.width / Math.max(260, cv.clientWidth || 600);
     g.drawImage(f.img, 0, 0, cv.width, cv.height);
     const shape = (pts, col, label, fill) => {
       if (!pts.length) return;
       g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0] * k, p[1] * k) : g.moveTo(p[0] * k, p[1] * k))); if (fill) g.closePath();
       if (fill) { g.fillStyle = col + "55"; g.fill(); }
-      g.strokeStyle = col; g.lineWidth = 3; g.stroke();
-      if (label) { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length * k, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length * k; g.font = "bold 22px sans-serif"; g.fillStyle = "#000"; g.fillRect(cx - 16, cy - 20, 32, 28); g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(label, cx, cy + 2); }
+      g.strokeStyle = col; g.lineWidth = 2.5 * u; g.stroke();
+      if (label) { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length * k, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length * k; const fs = 16 * u, bw = Math.max(26 * u, (String(label).length * 11 + 14) * u); g.font = `bold ${fs}px sans-serif`; g.fillStyle = "#000"; g.fillRect(cx - bw / 2, cy - fs, bw, fs * 1.4); g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(label, cx, cy + fs * 0.1); }
     };
     S.cfg.tables.forEach(tb => shape(tb.polygon, "#4682B4", tb.label, true));
     shape(S.cfg.draft, "#F0A202", null, false);
-    S.cfg.draft.forEach(p => { g.fillStyle = "#F0A202"; g.beginPath(); g.arc(p[0] * k, p[1] * k, 5, 0, 7); g.fill(); });
+    S.cfg.draft.forEach(p => { g.fillStyle = "#F0A202"; g.beginPath(); g.arc(p[0] * k, p[1] * k, 5 * u, 0, 7); g.fill(); });
     if (S.cfg.rubber) shape(S.cfg.rubber, "#F0A202", null, true);
   }
   function bindZones() {
@@ -335,6 +337,7 @@ const Analyze = (() => {
         <div class="row"><label class="opt ${c.tool === "rect" ? "on" : ""}"><input type="radio" name="tool" value="rect" ${c.tool === "rect" ? "checked" : ""}>${esc(t("tool_rect"))}</label><label class="opt ${c.tool === "poly" ? "on" : ""}"><input type="radio" name="tool" value="poly" ${c.tool === "poly" ? "checked" : ""}>${esc(t("tool_poly"))}</label>
           ${c.tool === "poly" ? `<button class="btn sec small" id="closepoly" ${c.draft.length < 3 ? "disabled" : ""}>${esc(t("close_shape"))}</button><button class="btn sec small" id="undopt" ${c.draft.length ? "" : "disabled"}>${esc(t("undo_point"))}</button>` : ""}
           <button class="btn sec small" id="undotbl" ${c.tables.length ? "" : "disabled"}>${esc(t("undo_table"))}</button><button class="btn sec small" id="cleartbl" ${c.tables.length ? "" : "disabled"}>${esc(t("clear_tables"))}</button></div>
+        <p class="hint"><strong>${esc(t(c.tool === "rect" ? "cfg_hint_rect" : "cfg_hint_poly", { n: nextLabel() }))}</strong>${c.tables.length ? " " + esc(t("cfg_hint_done", { n: c.tables.length })) : ""}</p>
         <div class="zone-wrap" style="margin-top:8px">${f ? `<canvas id="zcanvas"></canvas>` : `<p style="color:#fff;padding:20px">${esc(t("loading"))}</p>`}</div>
         <label class="f">${esc(t("cfg_frame"))} (${hms(c.frameT)})</label><input type="range" id="fslider" min="0" max="${Math.max(0, Math.floor(dur - 1))}" value="${c.frameT}" style="width:100%">
         ${c.tables.length ? `<div class="scroll"><table class="t"><tr><th>${esc(t("cfg_label"))}</th><th></th></tr>${c.tables.map((tb, i) => `<tr><td><input type="text" maxlength="8" data-lbl="${i}" value="${esc(tb.label)}" style="max-width:120px"></td><td><button class="btn sec small" data-del="${i}">${esc(t("remove"))}</button></td></tr>`).join("")}</table></div>` : ""}</div>`;
