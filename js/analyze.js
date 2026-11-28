@@ -105,10 +105,27 @@ const Analyze = (() => {
     if (!c.ok) throw cj;
     S.info[kind] = cj.info;
   }
+  function videoDuration(file) {
+    return new Promise(res => {
+      const v = document.createElement("video"), url = URL.createObjectURL(file);
+      const done = d => { URL.revokeObjectURL(url); v.removeAttribute("src"); res(d); };
+      const timer = setTimeout(() => done(null), 5000);
+      v.preload = "metadata"; v.muted = true;
+      v.onloadedmetadata = () => { clearTimeout(timer); done(isFinite(v.duration) ? v.duration : null); };
+      v.onerror = () => { clearTimeout(timer); done(null); };
+      v.src = url;
+    });
+  }
   async function startUpload() {
     S.err = null;
     const v = validateChoice();
     if (v.length) { S.err = v; tick(true); return; }
+    /* Check the length in the browser first so nobody uploads a gigabyte only to be refused. Some codecs (e.g. HEVC) cannot be read by every browser: then the server checks. */
+    const L = lim();
+    if (S.mode !== "pos" && L) {
+      const d = await videoDuration(S.cctv);
+      if (d && d > L.max_video_minutes * 60 + 5) { S.err = [t("e_too_long", { minutes: Math.round(d / 60 * 10) / 10, max_minutes: L.max_video_minutes })]; tick(true); return; }
+    }
     S.busy = true; S.cancelled = false; S.up = { cctv: 0, pos: 0, total: (S.cctv ? S.cctv.size : 0) + (S.pos ? S.pos.size : 0), speed: 0, started: Date.now() };
     tick(true);
     try {
