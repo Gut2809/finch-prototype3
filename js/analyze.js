@@ -190,6 +190,14 @@ const Analyze = (() => {
       <p>${esc(t("gd_why"))}</p><ol>${tl("gd_steps").map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>`;
   }
 
+  function prepHtml() {
+    const rows = [["2026-11-01 10:00", 1200, 1300, 100, 5, 9], ["2026-11-01 11:00", 2100, 2200, 100, 8, 15], ["2026-11-01 12:00", 3000, 3150, 150, 11, 22]];
+    return `<details class="guide" id="prep"><summary>${esc(t("prep_title"))}</summary>
+      <h3>${esc(t("prep_pos_h"))}</h3><div class="scroll"><table class="t"><tr>${["Time", "Net Sales", "Gross Sales", "Discount", "Bills", "Customers"].map(x => `<th>${x}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</table></div>
+      <p class="muted small">${esc(t("prep_pos_note"))}</p><p>${esc(t("prep_cctv"))}</p>${guideHtml()}<p>${esc(t("prep_reuse"))}</p></details>`;
+  }
+  function unavailable() { return offline() || !!(SRV.health && (!SRV.health.accepting || (SRV.health.limits && !SRV.health.limits.demo))); }
+
   /* ---------------- live demo: prepared sample processed by the real pipeline ---------------- */
   function demoBlocked() {
     if (offline()) return "demo_off";
@@ -479,13 +487,13 @@ const Analyze = (() => {
   function viewUpload() {
     const off = offline(); S.shownState = SRV.state + ":" + SRV.code;
     const fileRow = (kind, file, accept) => `<label class="f">${esc(t("f_" + kind))}</label>${file ? `<div class="row"><strong>${esc(file.name)}</strong><span class="muted small">${mb(file.size)} MB</span><button class="btn sec small" data-clear="${kind}" ${S.busy ? "disabled" : ""}>${esc(t("change"))}</button></div>`
-      : `<input type="file" data-file="${kind}" accept="${accept}">`}`;
+      : `<label class="btn sec small filebtn">${esc(t("file_choose"))}<input type="file" data-file="${kind}" accept="${accept}" hidden></label> <span class="muted small">${esc(t("file_none"))}</span>`}`;
     const prog = S.busy ? `<div class="card"><strong>${esc(t("up_progress"))}</strong>${["cctv", "pos"].filter(k => S[k]).map(k => `<div class="small">${esc(t("f_" + k))}: ${mb(S.up[k])} / ${mb(S[k].size)} MB</div><div class="bar"><i style="width:${(100 * S.up[k] / S[k].size).toFixed(1)}%"></i></div>`).join("")}
       <p class="muted small">${esc(t("up_speed", { v: (S.up.speed / 1048576).toFixed(1) }))}</p><button class="btn sec small" id="abort">${esc(t("cancel"))}</button></div>` : "";
     return `<h1>${esc(t("nav_analyze"))}</h1><p>${badge("new", "b_new")}<span class="srvchip"></span></p>
     ${off ? downNote() : SRV.health && !SRV.health.accepting ? `<div class="note warn">${esc(t("full_msg"))}</div>` : ""}
     ${pathCards(true)}${S.derr ? `<div class="note bad">${esc(S.derr)}</div>` : ""}
-    <h2 id="ownbox">${esc(t("path_b_t"))}</h2>${stepsBar()}
+    <h2 id="ownbox">${esc(t("path_b_t"))}</h2>${prepHtml()}${stepsBar()}
     <div class="card"><label class="f" for="rname">${esc(t("f_name"))}</label><input type="text" id="rname" maxlength="60" value="${esc(S.name)}" placeholder="${esc(t("f_name_ph"))}" ${S.busy ? "disabled" : ""}>
       <label class="f">${esc(t("f_mode"))}</label><div class="grid g3">${["cctv", "pos", "both"].map(m => `<label class="opt ${S.mode === m ? "on" : ""}"><input type="radio" name="mode" value="${m}" ${S.mode === m ? "checked" : ""} ${S.busy ? "disabled" : ""}><span><strong>${esc(t("mode_" + m))}</strong><br><span class="muted small">${esc(t("mode_" + m + "_d"))}</span></span></label>`).join("")}</div>
       ${S.mode !== "pos" ? fileRow("cctv", S.cctv, "video/*,.mp4,.mov,.avi,.mkv,.m4v") : ""}${S.mode !== "cctv" ? fileRow("pos", S.pos, ".csv,.xlsx") : ""}
@@ -672,5 +680,5 @@ const Analyze = (() => {
     if (PAGE === "analyze" && S.step === 1 && !S.busy && S.shownState && S.shownState !== SRV.state + ":" + SRV.code && SRV.state !== "checking") { tick(true); return; }   /* the kind of message changed: redraw */
     if (PAGE === "analyze" && S.step === 1 && !S.busy) { const was = $("#go"); if (was) was.disabled = offline() || (SRV.health && !SRV.health.accepting); } }
   setTimeout(resume, 800);
-  return { render, bind, onHealth, demoBlocked };
+  return { render, bind, onHealth, demoBlocked, unavailable };
 })();

@@ -54,7 +54,7 @@ svg.chart{width:100%;height:auto;display:block}svg text{fill:var(--ink);font-fam
 .zone-wrap canvas{width:100%;display:block;cursor:crosshair}
 video{width:100%;max-height:70vh;border-radius:10px;background:#000}
 details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}summary{cursor:pointer;font-weight:600}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;position:sticky;top:60px;background:var(--bg);padding:6px 0;z-index:5}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;position:sticky;top:var(--hdr,60px);background:var(--bg);padding:6px 0;z-index:5}
 .tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}
 .tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:.88rem}
@@ -88,3 +88,6 @@ video{max-width:100%;background:#000}
   h2[id],h3[id],section[id]{scroll-margin-top:70px}
 }
 @media (max-width:700px){.brand small{display:none}}
+
+.vidwrap{position:relative}.vidload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(0,0,0,.45);pointer-events:none;font-weight:600}
+label.filebtn{cursor:pointer;display:inline-block}

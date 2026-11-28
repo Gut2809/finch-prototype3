@@ -11,6 +11,27 @@ function t(k, p) {
   if (p) s = s.replace(/\{(\w+)\}/g, (m, n) => (p[n] !== undefined ? p[n] : m));
   return s;
 }
+/* dates: Thai readers get "1 พ.ย. 2026"; English keeps the source format */
+const TH_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."], EN_MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+function dateFmt(s) {
+  if (LANG !== "th" || !s) return s;
+  let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) return +m[3] + " " + TH_MON[+m[2] - 1] + " " + m[1];
+  m = /^(\d{1,2}) ([A-Za-z]{3}) (\d{4})$/.exec(s);
+  if (m && EN_MON.includes(m[2].toLowerCase())) return +m[1] + " " + TH_MON[EN_MON.indexOf(m[2].toLowerCase())] + " " + m[3];
+  return s;
+}
+/* jump links: the page has a sticky header and (on larger screens) a sticky section bar; scroll so the heading lands below both */
+function jumpTo(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let off = document.querySelector("header.top").getBoundingClientRect().height;
+  const bar = document.querySelector(".tabs");
+  if (bar && getComputedStyle(bar).position === "sticky") off += bar.getBoundingClientRect().height;
+  window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off - 10), behavior: "smooth" });
+}
+function setHeaderVar() { const h = document.querySelector("header.top"); if (h) document.documentElement.style.setProperty("--hdr", Math.round(h.getBoundingClientRect().height) + "px"); }
+window.addEventListener("resize", setHeaderVar);
 function tl(k) { const v = I18N[LANG][k] || I18N.en[k] || []; return v; }
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -50,6 +71,7 @@ function shell() {
   $("#menubtn").onclick = () => { const n = $("#mainnav"), o = n.classList.toggle("open"); $("#menubtn").setAttribute("aria-expanded", o ? "true" : "false"); };
   $("#foot").innerHTML = `<div class="wrap"><p>${esc(t("foot_1"))}</p><p>${esc(t("foot_2"))}</p></div>`;
   document.documentElement.lang = LANG;
+  setHeaderVar();
   document.title = "FINCH " + t("prototype3") + " - " + t("tagline");
 }
 function setLang(l) {
@@ -79,14 +101,15 @@ function draw(keepScroll) {
 /* ---------------- three ways to use FINCH (Home and Analyze) ---------------- */
 function pathCards(live) {
   const off = typeof Analyze !== "undefined" && live ? Analyze.demoBlocked() : null;
+  const down = typeof Analyze !== "undefined" && Analyze.unavailable();          /* processing unavailable: the saved Soba House study is the useful action */
   const a = live
-    ? `<button class="btn" id="demo" ${off ? "disabled" : ""}>${esc(t("path_a_btn"))}</button>${off ? `<p class="muted small">${esc(t(off))}</p>` : ""}`
+    ? `<button class="btn ${down ? "sec" : ""}" id="demo" ${off ? "disabled" : ""}>${esc(t("path_a_go"))}</button>${off ? `<p class="muted small">${esc(t(off))}</p>` : ""}`
     : `<a class="btn" href="#/analyze">${esc(t("path_a_btn"))}</a>`;
   const b = live ? `<button class="btn sec" id="own">${esc(t("path_b_btn"))}</button>` : `<a class="btn sec" href="#/analyze">${esc(t("path_b_btn"))}</a>`;
   return `<div class="grid g3 paths">
     <div class="card"><span class="tag">A</span><h3>${esc(t("path_a_t"))}</h3><p>${esc(t("path_a_d"))}</p><p class="muted small">${esc(t("path_a_n"))}</p>${a}</div>
     <div class="card"><span class="tag">B</span><h3>${esc(t("path_b_t"))}</h3><p>${esc(t("path_b_d"))}</p><p class="muted small">${esc(t("path_b_n"))}</p>${b}</div>
-    <div class="card"><span class="tag">C</span><h3>${esc(t("path_c_t"))}</h3><p>${esc(t("path_c_d"))}</p><p class="muted small">${esc(t("path_c_n"))}</p><a class="btn sec" href="#/example">${esc(t("path_c_btn"))}</a></div></div>`;
+    <div class="card"><span class="tag">C</span><h3>${esc(t("path_c_t"))}</h3><p>${esc(t("path_c_d"))}</p><p class="muted small">${esc(t("path_c_n"))}</p><a class="btn ${down ? "" : "sec"}" href="#/example">${esc(t("path_c_btn"))}</a></div></div>`;
 }
 
 /* ---------------- HOME ---------------- */
@@ -113,7 +136,7 @@ function renderAbout() {
     ["P2", "ab_p2_t", "ab_p2_d", SITE.p2, "ab_p2_link"],
     ["P3", "ab_p3_t", "ab_p3_d", SITE.url, "ab_p3_link"]];
   return `<h1>${esc(t("nav_about"))}</h1>
-  <nav class="tabs" aria-label="Sections">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => `<button onclick="document.getElementById('ab${i}').scrollIntoView()">${esc(t("ab" + i + "_h"))}</button>`).join("")}</nav>
+  <nav class="tabs" aria-label="Sections">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => `<button onclick="jumpTo('ab${i}')">${esc(t("ab" + i + "_h"))}</button>`).join("")}</nav>
   <h2 id="ab1">1. ${esc(t("ab1_h"))}</h2><p>${esc(t("ab1_p"))}</p>
   <h2 id="ab2">2. ${esc(t("ab2_h"))}</h2><p>${esc(t("ab2_p"))}</p>
   <h2 id="ab3">3. ${esc(t("ab3_h"))}</h2><div class="note">${esc(t("ab3_note"))}</div>${list("ab3_items")}

@@ -50,6 +50,15 @@ const Soba = (() => {
     }));
     return out;
   }
+  function posSummary(d) {
+    const h = d.pos.hours, by = f => [...h].sort((a, b) => f(b) - f(a)), net = by(x => x.net), cu = by(x => x.customers), p = d.pos;
+    return t("sb_sum_pos", { hp: net[0].hour, hv: fmt(net[0].net), lp: net[net.length - 1].hour, lv: fmt(net[net.length - 1].net), cp: cu[0].hour, cv: fmt(cu[0].customers),
+      net: fmt(p.net_total), cust: fmt(p.customers_total), bills: fmt(p.bills_total), disc: fmt(Math.abs(p.discount_total)) });
+  }
+  function occSummary(d, tm) {
+    const r = Object.entries(tm).map(([k, v]) => [k, v.Occupied]).sort((a, b) => b[1] - a[1]);
+    return t("sb_sum_occ", { a: r[0][0], am: fmt(r[0][1], 1), b: r[r.length - 1][0], bm: fmt(r[r.length - 1][1], 1), dist: fmt(d.analysed_minutes) });
+  }
   function section(n, key, body) { return `<h2 id="sb${n}">${n}. ${esc(t(key))}</h2>${body}`; }
   const stateLegend = () => `<div class="legend">${["Occupied", "Empty", "Needs Review", "Cannot Determine"].map(s => `<span><i style="background:${COL[s]}"></i>${esc(stateName(s))}</span>`).join("")}</div>`;
 
@@ -95,27 +104,27 @@ const Soba = (() => {
     <p>${badge("real", "b_real")}${badge("real", "b_real_pos")}${badge("plan", "b_pre")}</p>
     <div class="note ok">${esc(t("sb_intro"))}</div>
     <p>${esc(t("sb_camera"))}</p>
-    <nav class="tabs">${[1, 2, 3, 4, 5, 6, 7, 8].map(i => `<button onclick="document.getElementById('sb${i}').scrollIntoView()">${i}. ${esc(t("sb" + i + "_h"))}</button>`).join("")}</nav>
+    <nav class="tabs">${[1, 2, 3, 4, 5, 6, 7, 8].map(i => `<button onclick="jumpTo('sb${i}')">${i}. ${esc(t("sb" + i + "_h"))}</button>`).join("")}</nav>
     ${section(1, "sb1_h", `<div class="grid g4">${metric(t("m_periods"), d.periods.length)}${metric(t("m_minutes"), fmt(d.analysed_minutes))}${metric(t("m_share"), fmt(100 * d.analysed_minutes / (d.recording_hours * 60), 1) + "%")}${metric(t("m_tables"), Object.keys(d.table_minutes).length)}
       ${metric(t("m_net"), fmt(p.net_total))}${metric(t("m_customers"), fmt(p.customers_total))}${metric(t("m_bills"), fmt(p.bills_total), t("bills_note_short"))}${metric(t("m_disc"), fmt(Math.abs(p.discount_total)))}${metric(t("m_peak"), p.peak_sales_hour)}</div>
       <p class="muted small">${esc(t("sb1_note"))}</p>`)}
-    ${section(2, "sb2_h", `<video controls preload="metadata" playsinline class="vidbox" src="assets/pilot_clip.mp4" aria-label="${esc(t("sb2_h"))}"></video><p>${esc(t("sb2_cap"))}</p>${stateLegend()}`)}
+    ${section(2, "sb2_h", `<div class="vidwrap"><video controls preload="metadata" playsinline class="vidbox" id="pilotvid" src="assets/pilot_clip.mp4" aria-label="${esc(t("sb2_h"))}" aria-describedby="vdesc"></video><div class="vidload" id="vidload">${esc(t("vid_loading"))}</div></div><p id="vdesc">${esc(t("sb2_desc"))}</p><p>${esc(t("sb2_cap"))}</p>${stateLegend()}`)}
     ${section(3, "sb3_h", `<p>${esc(t("occ_cap", { n: d.periods.length, listed: fmt(listed), ov: ov.length, dist: fmt(d.analysed_minutes) }))}
       ${ov.length ? `<br><strong>${esc(t("occ_ov"))}</strong> ${ov.map(([a, b, m]) => esc(t("occ_ov_item", { a, b, m: fmt(m, 1) }))).join("; ")}.<br><span class="muted small">${esc(t("occ_ov2", { per: fmt(perTable, 1), dist: fmt(d.analysed_minutes) }))}</span>` : esc(t("occ_none"))}</p>
-      <h3>${esc(t("occ_minutes_h"))}</h3>${stateLegend()}${barsStacked(Object.entries(tm).map(([k, v]) => ({ label: t("tbl", { n: k }), values: v })), { stateName })}
-      <h3>${esc(t("occ_timeline_h"))}</h3><select id="sb-period" aria-label="${esc(t("occ_timeline_h"))}">${[...d.periods].sort((a, b) => b.minutes - a.minutes).map(x => `<option value="${esc(x.id)}" ${x.id === per.id ? "selected" : ""}>${esc(x.recording_date)} - ${esc(t("occ_video"))} ${x.video_start}-${x.video_end} - ${esc(t("occ_clock"))} ${x.clock_start}-${x.clock_end}</option>`).join("")}</select>
+      <h3>${esc(t("occ_minutes_h"))}</h3><p>${esc(occSummary(d, tm))}</p>${stateLegend()}${barsStacked(Object.entries(tm).map(([k, v]) => ({ label: t("tbl", { n: k }), values: v })), { stateName })}
+      <h3>${esc(t("occ_timeline_h"))}</h3><select id="sb-period" aria-label="${esc(t("occ_timeline_h"))}">${[...d.periods].sort((a, b) => b.minutes - a.minutes).map(x => `<option value="${esc(x.id)}" ${x.id === per.id ? "selected" : ""}>${esc(dateFmt(x.recording_date))} - ${esc(t("occ_video"))} ${x.video_start}-${x.video_end} - ${esc(t("occ_clock"))} ${x.clock_start}-${x.clock_end}</option>`).join("")}</select>
       ${stateLegend()}${gantt(tabs.map(k => ({ label: t("tbl", { n: k }), segs: segs.filter(s => s.table === k).map(s => ({ s: s.start_min, e: s.end_min, state: s.state })) })), per.minutes, { stateName, xlabel: x => fmt(x, 1) + " " + t("min") })}
-      <div class="scroll"><table class="t"><tr><th>${esc(t("occ_date"))}</th><th>${esc(t("occ_video"))}</th><th>${esc(t("occ_clock"))}</th><th>${esc(t("m_minutes"))}</th></tr>${d.periods.map(x => `<tr><td>${esc(x.recording_date)}</td><td>${x.video_start}-${x.video_end}</td><td>${x.clock_start}-${x.clock_end}</td><td>${fmt(x.minutes, 1)}</td></tr>`).join("")}</table></div>`)}
+      <div class="scroll"><table class="t"><tr><th>${esc(t("occ_date"))}</th><th>${esc(t("occ_video"))}</th><th>${esc(t("occ_clock"))}</th><th>${esc(t("m_minutes"))}</th></tr>${d.periods.map(x => `<tr><td>${esc(dateFmt(x.recording_date))}</td><td>${x.video_start}-${x.video_end}</td><td>${x.clock_start}-${x.clock_end}</td><td>${fmt(x.minutes, 1)}</td></tr>`).join("")}</table></div>`)}
     ${section(4, "sb4_h", `<div class="grid g4">${metric(t("m_net"), fmt(p.net_total))}${metric(t("m_customers"), fmt(p.customers_total))}${metric(t("m_bills"), fmt(p.bills_total), t("bills_note_short"))}${metric(t("m_disc"), fmt(Math.abs(p.discount_total)))}${metric(t("m_peak"), p.peak_sales_hour)}</div>
       <div class="grid g2"><div><h3>${esc(t("c_net"))}</h3>${barsSimple(hours, p.hours.map(h => h.net), { color: "#7B8FA3" })}</div><div><h3>${esc(t("c_cust"))}</h3>${barsSimple(hours, p.hours.map(h => h.customers), { color: "#9AA5B1" })}</div>
       <div><h3>${esc(t("c_bills"))}</h3>${barsSimple(hours, p.hours.map(h => h.bills), { color: "#A89F8F" })}</div><div><h3>${esc(t("c_disc"))}</h3>${barsSimple(hours, p.hours.map(h => Math.abs(h.discount)), { color: "#8FA3A0" })}</div></div>
-      <p class="muted small">${esc(t("pos_cap", { date: p.date }))}</p><p class="muted small">${esc(t("pos_round_note"))}</p>
+      <p>${esc(posSummary(d))}</p><p class="muted small">${esc(t("pos_cap", { date: dateFmt(p.date) }))}</p><p class="muted small">${esc(t("pos_round_note"))}</p>
       <div class="row"><button class="btn sec small" id="sbcsv">${esc(t("sb_csv_pos"))}</button><button class="btn sec small" id="sbcsv2">${esc(t("sb_csv_occ"))}</button></div>`)}
     ${section(5, "sb5_h", `<div class="note">${esc(t("cmb_note"))}</div><div class="scroll"><table class="t"><tr><th>${esc(t("hour"))}</th><th>${esc(t("cmb_cov"))}</th><th>${esc(t("cmb_occ"))}</th><th>${esc(t("m_net"))}</th><th>${esc(t("m_customers"))}</th></tr>
       ${cmb.filter(r => r.mins > 0).map(r => `<tr><td>${r.hour}</td><td>${fmt(r.mins, 1)} / 60</td><td>${fmt(r.avgOcc, 1)}</td><td>${fmt(r.net)}</td><td>${fmt(r.customers)}</td></tr>`).join("") || `<tr><td colspan="5">${esc(t("cmb_none"))}</td></tr>`}</table></div>
       <p class="muted small">${esc(t("cmb_caveat"))}</p><div class="note warn">${esc(t("cmb_sample_note"))}</div>`)}
     ${section(6, "sb6_h", `<p>${esc(t("rv_intro", { std: std.length, exp: exp.length }))}</p><p><strong>${esc(t("rv_shown", { n: Math.min(5, std.length), total: std.length }))}</strong> <span class="muted small">${esc(t("rv_where"))}</span></p>
-      ${[...std].sort((a, b) => b.duration_s - a.duration_s).slice(0, 5).map(r => { const k = OBS[r.observation]; return `<details><summary>${esc(t("tbl", { n: r.table }))} - ${esc(r.recording_date)} - ${esc(t("occ_clock"))} ${esc(r.camera_clock || t("cam_unavail"))} - ${esc(t("about_s", { s: r.duration_s }))}</summary><ul>
+      ${[...std].sort((a, b) => b.duration_s - a.duration_s).slice(0, 5).map(r => { const k = OBS[r.observation]; return `<details><summary>${esc(t("tbl", { n: r.table }))} - ${esc(dateFmt(r.recording_date))} - ${esc(r.camera_clock ? t("occ_clock") + " " + r.camera_clock : t("cam_unavail"))} - ${esc(t("about_s", { s: r.duration_s }))}</summary><ul>
         <li><strong>${esc(t("rv_saw"))}</strong> ${esc(k ? t(k) : r.observation)}</li><li><strong>${esc(t("rv_why"))}</strong> ${esc(k ? t(k + "_why") : r.reason)}</li><li><strong>${esc(t("rv_unc"))}</strong> ${esc(k ? t(k + "_unc") : r.inference)}</li><li><strong>${esc(t("rv_do"))}</strong> ${esc(t("rv_do_d"))}</li></ul></details>`; }).join("")}
       ${exp.length ? `<div class="note warn">${esc(t("rv_exp"))}</div>` : ""}<p class="muted small">${esc(t("rv_not_proof"))}</p>`)}
     ${section(7, "sb7_h", `<p class="muted small">${esc(t("sr_intro"))}</p><ul>${recs(d).map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="muted small">${esc(t("sr_caveat"))}</p>`)}
@@ -127,6 +136,8 @@ const Soba = (() => {
       <div class="card"><strong>${esc(t("sum_val_h"))}</strong><ul>${tl("sum_val").map(x => `<li>${esc(x)}</li>`).join("")}</ul><strong>${esc(t("sum_fut_h"))}</strong><ul>${tl("sum_fut").map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`)}`;
   }
   function bind() {
+    const pv = $("#pilotvid"), vl = $("#vidload");
+    if (pv && vl) { const hide = () => { vl.style.display = "none"; }; if (pv.readyState >= 2) hide(); pv.addEventListener("loadeddata", hide); pv.addEventListener("error", () => { vl.textContent = t("sb_failed"); }); }
     const s = $("#sb-period");
     if (s) s.onchange = () => { period = s.value; draw(true); };
     const dl = (name, rows) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\r\n")], { type: "text/csv" })); a.download = name; a.click(); };
