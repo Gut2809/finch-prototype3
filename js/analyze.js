@@ -279,10 +279,16 @@ const Analyze = (() => {
   const stepsBar = () => `<div class="steps">${["s_upload", "s_config", "s_process", "s_results"].map((k, i) => `<div class="${i + 1 === S.step ? "on" : i + 1 < S.step ? "done" : ""}">${i + 1}. ${esc(t(k))}</div>`).join("")}</div>`;
   const errBox = () => (S.err && S.err.length ? `<div class="note bad">${S.err.map(x => `<div class="err">${esc(x)}</div>`).join("")}</div>` : "");
 
+  // The limits come from the live server. Until the server has answered (or while it is offline) show "checking", never "?".
+  function limHtml() {
+    const L = lim();
+    if (!L) return `<strong>${esc(t("lim_title"))}</strong><ul><li>${esc(t(offline() ? "lim_unknown_off" : "lim_unknown"))}</li></ul>`;
+    const size = L.max_video_mb >= 1024 ? (L.max_video_mb / 1024) + " GB" : L.max_video_mb + " MB";
+    return `<strong>${esc(t("lim_title"))}</strong><ul><li>${esc(t("lim_cctv", { min: L.max_video_minutes, size }))}</li><li>${esc(t("lim_pos", { mb: L.max_pos_mb }))}</li><li>${esc(t("lim_rec"))}</li><li>${esc(t("lim_queue", { n: L.max_waiting_jobs }))}</li><li>${esc(t("lim_keep", { h: L.retention_hours }))}</li></ul>`;
+  }
+
   function viewUpload() {
-    const L = lim(), off = offline();
-    const mins = L ? L.max_video_minutes : "?", posmb = L ? L.max_pos_mb : "?";
-    const size = L ? (L.max_video_mb >= 1024 ? (L.max_video_mb / 1024) + " GB" : L.max_video_mb + " MB") : "?";
+    const off = offline();
     const fileRow = (kind, file, accept) => `<label class="f">${esc(t("f_" + kind))}</label>${file ? `<div class="row"><strong>${esc(file.name)}</strong><span class="muted small">${mb(file.size)} MB</span><button class="btn sec small" data-clear="${kind}" ${S.busy ? "disabled" : ""}>${esc(t("change"))}</button></div>`
       : `<input type="file" data-file="${kind}" accept="${accept}">`}`;
     const prog = S.busy ? `<div class="card"><strong>${esc(t("up_progress"))}</strong>${["cctv", "pos"].filter(k => S[k]).map(k => `<div class="small">${esc(t("f_" + k))}: ${mb(S.up[k])} / ${mb(S[k].size)} MB</div><div class="bar"><i style="width:${(100 * S.up[k] / S[k].size).toFixed(1)}%"></i></div>`).join("")}
@@ -292,7 +298,7 @@ const Analyze = (() => {
     <div class="card"><label class="f" for="rname">${esc(t("f_name"))}</label><input type="text" id="rname" maxlength="60" value="${esc(S.name)}" placeholder="${esc(t("f_name_ph"))}" ${S.busy ? "disabled" : ""}>
       <label class="f">${esc(t("f_mode"))}</label><div class="grid g3">${["cctv", "pos", "both"].map(m => `<label class="opt ${S.mode === m ? "on" : ""}"><input type="radio" name="mode" value="${m}" ${S.mode === m ? "checked" : ""} ${S.busy ? "disabled" : ""}><span><strong>${esc(t("mode_" + m))}</strong><br><span class="muted small">${esc(t("mode_" + m + "_d"))}</span></span></label>`).join("")}</div>
       ${S.mode !== "pos" ? fileRow("cctv", S.cctv, "video/*,.mp4,.mov,.avi,.mkv,.m4v") : ""}${S.mode !== "cctv" ? fileRow("pos", S.pos, ".csv,.xlsx") : ""}
-      <div class="note"><strong>${esc(t("lim_title"))}</strong><ul><li>${esc(t("lim_cctv", { min: mins, size }))}</li><li>${esc(t("lim_pos", { mb: posmb }))}</li><li>${esc(t("lim_rec"))}</li><li>${esc(t("lim_queue", { n: L ? L.max_waiting_jobs : 3 }))}</li><li>${esc(t("lim_keep", { h: L ? L.retention_hours : 24 }))}</li></ul></div>
+      <div class="note" id="limbox">${limHtml()}</div>
       <label class="opt"><input type="checkbox" id="consent" ${S.consent ? "checked" : ""} ${S.busy ? "disabled" : ""}><span>${esc(t("consent"))}</span></label>
       <p class="muted small">${esc(t("privacy_note"))}</p>${errBox()}
       <button class="btn" id="go" ${S.busy || off || (SRV.health && !SRV.health.accepting) ? "disabled" : ""}>${esc(t("btn_upload"))}</button></div>${prog}
@@ -460,7 +466,8 @@ const Analyze = (() => {
     const dd = $("#deldata"); if (dd) dd.onclick = deleteData;
     const nn = $("#newone"); if (nn) nn.onclick = () => { reset(); tick(true); };
   }
-  function onHealth() { if (PAGE === "analyze" && S.step === 1 && !S.busy) { const was = $("#go"); if (was) was.disabled = offline() || (SRV.health && !SRV.health.accepting); } }
+  function onHealth() { if (PAGE === "analyze" && S.step === 1) { const lb = $("#limbox"); if (lb) lb.innerHTML = limHtml(); }
+    if (PAGE === "analyze" && S.step === 1 && !S.busy) { const was = $("#go"); if (was) was.disabled = offline() || (SRV.health && !SRV.health.accepting); } }
   setTimeout(resume, 800);
   return { render, bind, onHealth };
 })();

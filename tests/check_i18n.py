@@ -28,7 +28,7 @@ body = txt[txt.index("\nconst I18N =") + len("\nconst I18N ="):].strip().rstrip(
 D = json.loads(body)                          # the dictionary is strict JSON, so no JavaScript engine is needed
 used -= prefixes                              # bare prefixes ("ab", "cap_", ...) are not keys; the families they build are listed here
 DYNAMIC = (["nav_home", "cmb_noclock", "s_upload", "s_config", "s_process", "s_results", "ev_none", "ev_insufficient", "f_cctv", "f_pos"]
-           + [f"src_{x}" for x in ("cctv", "pos", "combined")] + ["srv_full", "srv_paused"]
+           + [f"src_{x}" for x in ("cctv", "pos", "combined")] + ["srv_full", "srv_paused", "lim_unknown", "lim_unknown_off"]
            + [f"st_{x}" for x in ("Occupied", "Empty", "Needs_Review", "Cannot_Determine")]
            + [f"stg_{x}" for x in ("queued", "validate", "pos", "detect", "occupancy", "preview", "combine", "finalize")]
            + [f"tab_{x}" for x in ("overview", "cctv", "occupancy", "pos", "combined", "events", "recs", "export")]
