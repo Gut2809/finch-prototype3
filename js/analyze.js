@@ -55,6 +55,22 @@ const Analyze = (() => {
     }
     return t("e_" + c, p) !== "e_" + c ? t("e_" + c, p) : t("e_generic") + " (" + c + ")";
   };
+  /* The server returns these POS check messages in English (the same module is shared with the Windows version). Known messages are shown in the page language; anything unknown is shown as received. */
+  const CK = { "Hour rows read": "ck_rows", "Single day": "ck_day", "No missing hours inside the opening span": "ck_gap", "Totals row equals the sum of the hourly rows": "ck_tot",
+    "Payments add up to net total (per hour)": "ck_pay", "Gross - discount = net (per hour)": "ck_gnd" };
+  function ckName(n) { return CK[n] ? t(CK[n]) : n; }
+  function ckDetail(c) {
+    const d = c.detail || "";
+    let m;
+    if (c.name === "Hour rows read" && (m = /^(\d+) hourly rows \((\d\d:\d\d) to (\d\d:\d\d)\)\.$/.exec(d))) return t("ck_rows_d", { n: m[1], a: m[2], b: m[3] });
+    if (c.name === "Single day" && (m = /^(\d+) calendar day\(s\) in the file\.( FINCH's summaries assume one day\.)?$/.exec(d))) return t("ck_day_d", { n: m[1] }) + (m[2] ? t("ck_day_more") : "");
+    if (c.name === "No missing hours inside the opening span") { if (d === "All hours present.") return t("ck_gap_ok"); if ((m = /^No row for: (.*)$/.exec(d))) return t("ck_gap_bad", { x: m[1] }); }
+    if (c.name === "Totals row equals the sum of the hourly rows") { if (d === "Every column matches.") return t("ck_tot_ok"); if (d === "No totals row in this file.") return t("ck_tot_none"); if ((m = /^Different in: (.*)$/.exec(d))) return t("ck_tot_bad", { x: m[1] }); }
+    if (c.name === "Payments add up to net total (per hour)" && (m = /^Largest hourly difference ([\d.,-]+)\. /.exec(d))) return t("ck_pay_d", { x: m[1] });
+    if (c.name === "Gross - discount = net (per hour)" && (m = /^Largest hourly difference ([\d.,-]+)\. /.exec(d))) return t("ck_gnd_d", { x: m[1] });
+    return d;
+  }
+  const ckNote = n => n === "Rows in the file were not in time order; FINCH sorted them by hour." ? t("ck_sort") : n;
   const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1);
   const hms = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ":" : "") + String(m).padStart(h ? 2 : 1, "0") + ":" + String(x).padStart(2, "0"); };
   const clockAt = (iso, s) => { if (!iso) return null; const d = new Date(iso + (iso.length === 16 ? ":00" : "")); d.setSeconds(d.getSeconds() + s); return d.toTimeString().slice(0, 8); };
@@ -595,7 +611,7 @@ const Analyze = (() => {
         ${ps.customers_total != null ? `<div><h3>${esc(t("c_cust"))}</h3>${barsSimple(lab, hrs.map(h => h.customers), { color: "#9AA5B1" })}</div>` : ""}${ps.bills_total != null ? `<div><h3>${esc(t("c_bills"))}</h3>${barsSimple(lab, hrs.map(h => h.bills), { color: "#A89F8F" })}</div>` : ""}
         ${ps.discount_total != null ? `<div><h3>${esc(t("c_disc"))}</h3>${barsSimple(lab, hrs.map(h => h.discount == null ? null : Math.abs(h.discount)), { color: "#8FA3A0" })}</div>` : ""}</div>
         ${ps.missing && ps.missing.length ? `<div class="note">${esc(t("pos_unavailable", { x: ps.missing.map(k => t("pf_" + k)).join(", ") }))}</div>` : ""}
-        <h3>${esc(t("file_checks"))}</h3>${P.checks.map(c => `<div>${c.ok === true ? "&#9989;" : c.ok === false ? "&#9888;&#65039;" : "&#10134;"} <strong>${esc(c.name)}</strong>: ${esc(c.detail)}</div>`).join("")}${P.notes.map(n => `<div>&#8505;&#65039; ${esc(n)}</div>`).join("")}`;
+        <h3>${esc(t("file_checks"))}</h3>${P.checks.map(c => `<div>${c.ok === true ? "&#9989;" : c.ok === false ? "&#9888;&#65039;" : "&#10134;"} <strong>${esc(ckName(c.name))}</strong>: ${esc(ckDetail(c))}</div>`).join("")}${P.notes.map(n => `<div>&#8505;&#65039; ${esc(ckNote(n))}</div>`).join("")}`;
     } else if (S.tab === "combined") {
       const cb = R.combined;
       if (!cb || cb.status !== "ok") body = `<div class="note warn">${esc(t(cb && cb.status === "no_cctv_clock" ? "cmb_noclock" : "cmb_no_overlap"))}</div>`;
