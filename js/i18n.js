@@ -676,7 +676,8 @@ const I18N = {
 "ck_sort": "Rows in the file were not in time order; FINCH sorted them by hour.",
 "skip": "Skip to main content",
 "b_demo": "LIVE DEMO - new analysis of a prepared sample (sales data is synthetic)",
-"demo_title": "Live Demo"
+"demo_title": "Live Demo",
+"res_notice_demo": "These figures were calculated just now from the demo files described above (a Soba House clip and synthetic sales data)."
 },
 "th": {
 "prototype3": "ต้นแบบที่ 3",
@@ -1353,7 +1354,8 @@ const I18N = {
 "ck_gnd_d": "ผลต่างรายชั่วโมงสูงสุด {x} ค่าบริการ ภาษีมูลค่าเพิ่ม และการปัดเศษอาจทำให้เกิดผลต่างได้",
 "ck_sort": "แถวในไฟล์ไม่ได้เรียงตามเวลา FINCH จึงเรียงใหม่ตามชั่วโมง",
 "skip": "ข้ามไปยังเนื้อหาหลัก",
-"b_demo": "การสาธิต - วิเคราะห์ใหม่จากตัวอย่างที่เตรียมไว้ (ข้อมูลยอดขายเป็นข้อมูลสังเคราะห์)",
-"demo_title": "การสาธิตสด"
+"b_demo": "การสาธิต - วิเคราะห์ใหม่จากตัวอย่างที่เตรียมไว้ (ข้อมูลยอดขายเป็นข้อมูลจำลอง)",
+"demo_title": "การสาธิตสด",
+"res_notice_demo": "ตัวเลขเหล่านี้คำนวณขึ้นใหม่เมื่อสักครู่จากไฟล์สาธิตที่อธิบายไว้ด้านบน (คลิปจาก Soba House และข้อมูลยอดขายจำลอง)"
 }
 };
