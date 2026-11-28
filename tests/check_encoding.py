@@ -69,6 +69,8 @@ need(app, 'aria-pressed="${LANG === "en"}"', "js/app.js English button pressed s
 need(app, "[" + ", ".join('"' + m + '"' for m in TH_MONTHS) + "]", "js/app.js Thai month names")
 need(i18n, "New analyses are generated from uploaded files when the processing server is online.", "js/i18n.js foot_2")
 need(i18n, "Runs a new analysis when the server is available.", "js/i18n.js path_a_n (EN)")
+need(i18n, "Genuinely processed from your own files.", "js/i18n.js path_b_n (EN)")
+need(i18n, "in the local Windows version", "js/i18n.js rv_do_d (EN)")
 need(i18n, th(0x0E27, 0x0E34, 0x0E40, 0x0E04, 0x0E23, 0x0E32, 0x0E30, 0x0E2B, 0x0E4C), "js/i18n.js Thai text present")
 need(html, "FINCH needs JavaScript to run. / FINCH", "index.html noscript")
 need(html, THAI_LANGUAGE_NAME[:0] + th(0x0E15, 0x0E49, 0x0E2D, 0x0E07), "index.html Thai noscript text")
