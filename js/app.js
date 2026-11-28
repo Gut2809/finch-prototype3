@@ -63,11 +63,12 @@ const NAV = [["home", "nav_home"], ["analyze", "nav_analyze"], ["example", "nav_
 let PAGE = "home";
 
 function shell() {
-  $("#top").innerHTML = `<div class="wrap"><a class="brand" href="#/home"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#2f5f8a"/><path d="M8 19c2-5 6-8 11-8 2 0 3 1 3 2l3 1-3 1c-1 5-6 9-11 8l-3 2 1-3z" fill="#fff"/><circle cx="20" cy="13" r="1.1" fill="#2f5f8a"/></svg>FINCH <small>${esc(t("prototype3"))}</small></a>
+  $("#top").innerHTML = `<a class="skip" href="#/${PAGE}" id="skiplink">${esc(t("skip"))}</a><div class="wrap"><a class="brand" href="#/home"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#2f5f8a"/><path d="M8 19c2-5 6-8 11-8 2 0 3 1 3 2l3 1-3 1c-1 5-6 9-11 8l-3 2 1-3z" fill="#fff"/><circle cx="20" cy="13" r="1.1" fill="#2f5f8a"/></svg>FINCH <small>${esc(t("prototype3"))}</small></a>
     <button class="menu" id="menubtn" aria-expanded="false" aria-controls="mainnav">${esc(t("menu"))}</button>
     <nav class="main" id="mainnav" aria-label="${esc(t("aria_main"))}">${NAV.map(([id, k]) => `<a href="#/${id}" data-page="${id}" class="${id === PAGE ? "on" : ""}">${esc(t(k))}</a>`).join("")}</nav>
     <div class="lang" role="group" aria-label="${esc(t("aria_lang"))}"><button data-lang="en" class="${LANG === "en" ? "on" : ""}">EN</button><button data-lang="th" class="${LANG === "th" ? "on" : ""}">ไทย</button></div></div>`;
   $$("#top [data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+  $("#skiplink").onclick = e => { e.preventDefault(); const v = $("#view"); v.tabIndex = -1; v.focus(); v.scrollIntoView(); };
   $("#menubtn").onclick = () => { const n = $("#mainnav"), o = n.classList.toggle("open"); $("#menubtn").setAttribute("aria-expanded", o ? "true" : "false"); };
   $("#foot").innerHTML = `<div class="wrap"><p>${esc(t("foot_1"))}</p><p>${esc(t("foot_2"))}</p></div>`;
   document.documentElement.lang = LANG;

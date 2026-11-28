@@ -5,7 +5,7 @@ const STATES = ["Occupied", "Empty", "Needs Review", "Cannot Determine"];
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function fmt(n, d = 0) { return n == null || isNaN(n) ? null : Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }); }
 function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
-function svg(w, h, body, label) { return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label || "")}">${body}</svg>`; }
+function svg(w, h, body, label) { return `<div class="chartbox" style="--cw:${w}px"><svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label || "")}">${body}</svg></div>`; }
 
 function axisY(max, w, top, h, left, unit) {
   let s = "";

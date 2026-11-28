@@ -673,7 +673,8 @@ const I18N = {
 "ck_pay_d": "Largest hourly difference {x}. Depends on how this POS defines 'net' and payment columns.",
 "ck_gnd": "Gross - discount = net (per hour)",
 "ck_gnd_d": "Largest hourly difference {x}. Service charge, VAT and rounding may explain differences.",
-"ck_sort": "Rows in the file were not in time order; FINCH sorted them by hour."
+"ck_sort": "Rows in the file were not in time order; FINCH sorted them by hour.",
+"skip": "Skip to main content"
 },
 "th": {
 "prototype3": "ต้นแบบที่ 3",
@@ -1348,6 +1349,7 @@ const I18N = {
 "ck_pay_d": "ผลต่างรายชั่วโมงสูงสุด {x} ขึ้นอยู่กับว่า POS นี้กำหนดความหมายของ \"ยอดสุทธิ\" และคอลัมน์การชำระเงินอย่างไร",
 "ck_gnd": "ยอดก่อนหักส่วนลด − ส่วนลด = ยอดสุทธิ (รายชั่วโมง)",
 "ck_gnd_d": "ผลต่างรายชั่วโมงสูงสุด {x} ค่าบริการ ภาษีมูลค่าเพิ่ม และการปัดเศษอาจทำให้เกิดผลต่างได้",
-"ck_sort": "แถวในไฟล์ไม่ได้เรียงตามเวลา FINCH จึงเรียงใหม่ตามชั่วโมง"
+"ck_sort": "แถวในไฟล์ไม่ได้เรียงตามเวลา FINCH จึงเรียงใหม่ตามชั่วโมง",
+"skip": "ข้ามไปยังเนื้อหาหลัก"
 }
 };

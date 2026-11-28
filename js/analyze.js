@@ -489,7 +489,7 @@ const Analyze = (() => {
   }
 
   /* ---------------- rendering ---------------- */
-  const stepsBar = () => `<div class="steps">${["s_upload", "s_config", "s_process", "s_results"].map((k, i) => `<div class="${i + 1 === S.step ? "on" : i + 1 < S.step ? "done" : ""}">${i + 1}. ${esc(t(k))}</div>`).join("")}</div>`;
+  const stepsBar = () => `<div class="steps">${["s_upload", "s_config", "s_process", "s_results"].map((k, i) => `<div class="${i + 1 === S.step ? "on" : i + 1 < S.step ? "done" : ""}"${i + 1 === S.step ? ' aria-current="step"' : ""}>${i + 1}. ${esc(t(k))}</div>`).join("")}</div>`;
   const errBox = () => (S.err && S.err.length ? `<div class="note bad">${S.err.map(x => `<div class="err">${esc(x)}</div>`).join("")}</div>` : "");
 
   // The limits come from the live server. Until the server has answered (or while it is offline) show "checking", never "?".
@@ -634,7 +634,7 @@ const Analyze = (() => {
         <div class="note warn">${esc(t("exp_expire", { h: (lim() || {}).retention_hours || 24 }))}</div><button class="btn danger" id="deldata">${esc(t("btn_delete_data"))}</button>`;
     }
     return `<h1>${esc(S.name || R.restaurant)}</h1><p>${badge("new", "b_new")}<span class="srvchip"></span></p>${stepsBar()}${S.st && S.st.declared && S.st.declared.demo ? `<div class="note warn"><strong>${esc(t("demo_banner_t"))}</strong> ${esc(t("demo_banner"))}</div>` : ""}
-      <nav class="tabs">${tabs.map(k => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${esc(t("tab_" + k))}</button>`).join("")}</nav>${body}
+      <nav class="tabs">${tabs.map(k => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" aria-pressed="${S.tab === k}">${esc(t("tab_" + k))}</button>`).join("")}</nav>${body}
       <p><button class="btn sec" id="newone">${esc(t("btn_new"))}</button></p>`;
   }
 
