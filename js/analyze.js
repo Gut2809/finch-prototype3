@@ -41,8 +41,8 @@ const Analyze = (() => {
     step: 1, mode: "cctv", name: "", consent: false, cctv: null, pos: null, err: null, busy: false,
     up: { cctv: 0, pos: 0, total: 0, speed: 0, started: 0 },
     job: null, info: { cctv: null, pos: null },
-    cfg: { date: "", time: "", tables: [], draft: [], tool: "rect", frameT: 0, frame: null, posMap: null, posInfo: null, check: null, saving: false },
-    st: null, results: null, tab: "overview", lost: 0, cancelled: false
+    cfg: { date: "", time: "", tables: [], draft: [], tool: "rect", frameT: 0, frame: null, posMap: null, posInfo: null, check: null, saving: false, layoutName: null, layoutConfirm: false, laySel: null, posSug: {}, msg: null, armed: null },
+    derr: null, st: null, results: null, tab: "overview", lost: 0, cancelled: false
   };
   let pollTimer = null, lastDraw = 0;
   const lim = () => (SRV.health && SRV.health.limits) || null;
@@ -65,11 +65,150 @@ const Analyze = (() => {
   function reset() {
     clearTimeout(pollTimer);
     Object.assign(S, { step: 1, cctv: null, pos: null, err: null, busy: false, job: null, info: { cctv: null, pos: null }, st: null, results: null, tab: "overview", lost: 0, cancelled: false, consent: false,
-      up: { cctv: 0, pos: 0, total: 0, speed: 0, started: 0 }, cfg: { date: "", time: "", tables: [], draft: [], tool: "rect", frameT: 0, frame: null, posMap: null, posInfo: null, check: null, saving: false } });
+      up: { cctv: 0, pos: 0, total: 0, speed: 0, started: 0 }, cfg: { date: "", time: "", tables: [], draft: [], tool: "rect", frameT: 0, frame: null, posMap: null, posInfo: null, check: null, saving: false, layoutName: null, layoutConfirm: false, laySel: null, posSug: {}, msg: null, armed: null }, derr: null });
     save();
   }
   function api(path, o) { return Backend.call(path, Object.assign({ token: S.job && S.job.token }, o)); }
   async function jerr(r) { try { return await r.json(); } catch (e) { return { error: "network" }; } }
+
+  /* ---------------- saved layouts and POS mappings: this browser only, geometry and column names only ---------------- */
+  const LK = "finch_layouts", PK = "finch_posmaps", LABEL = /^[A-Za-z0-9]{1,8}$/;
+  function lsGet(k) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && v.v === 1 && Array.isArray(v.items) ? v.items : []; } catch (e) { return []; } }
+  function lsSet(k, items) { try { localStorage.setItem(k, JSON.stringify({ v: 1, items })); return true; } catch (e) { return false; } }
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  function cleanLayout(x) {                                     /* validates one layout (also used for imports); returns a clean copy or null */
+    if (!x || typeof x !== "object") return null;
+    const name = String(x.name || "").trim().slice(0, 60), aspect = +x.aspect;
+    if (!name || !(aspect > 0.5 && aspect < 4) || !Array.isArray(x.tables) || x.tables.length < 1 || x.tables.length > 30) return null;
+    const tables = [];
+    for (const tb of x.tables) {
+      if (!tb || !LABEL.test(String(tb.label)) || !Array.isArray(tb.poly) || tb.poly.length < 3 || tb.poly.length > 20) return null;
+      const poly = [];
+      for (const p of tb.poly) { if (!Array.isArray(p) || p.length !== 2 || !p.every(v => typeof v === "number" && v >= 0 && v <= 1)) return null; poly.push([+p[0].toFixed(5), +p[1].toFixed(5)]); }
+      tables.push({ label: String(tb.label), poly });
+    }
+    if (new Set(tables.map(q => q.label)).size !== tables.length) return null;
+    return { id: uid(), name, aspect, tables, saved: new Date().toISOString().slice(0, 10) };
+  }
+  const uniqueName = (items, n) => { let k = n, i = 2; while (items.some(x => x.name === k)) k = n + " (" + i++ + ")"; return k; };
+  function layoutAct(kind, arg) {
+    const c = S.cfg, f = c.frame, items = lsGet(LK), sel = items.find(x => x.id === c.laySel), nm = ($("#laynew") || {}).value || "";
+    c.msg = null;
+    if (kind === "save") {
+      if (!c.tables.length || !f) return;
+      const name = nm.trim().slice(0, 60);
+      if (!name) { c.msg = ["lay_need_name"]; return; }
+      if (items.length >= 30) { c.msg = ["lay_full"]; return; }
+      const it = cleanLayout({ name: uniqueName(items, name), aspect: f.w / f.h, tables: c.tables.map(q => ({ label: q.label, poly: q.polygon.map(p => [p[0] / f.w, p[1] / f.h]) })) });
+      if (!it) { c.msg = ["lay_bad_zone"]; return; }
+      items.push(it); c.laySel = it.id; c.layoutName = it.name; c.layoutConfirm = true;
+      c.msg = lsSet(LK, items) ? ["lay_saved", { name: it.name }] : ["lay_nostorage"];
+    } else if (kind === "load") {
+      if (!sel || !f) return;
+      if (Math.abs((sel.aspect / (f.w / f.h)) - 1) > 0.03) { c.msg = ["lay_aspect", { a: sel.aspect.toFixed(2), b: (f.w / f.h).toFixed(2) }]; return; }
+      if (c.tables.length && c.armed !== "load") { c.armed = "load"; c.msg = ["lay_replace"]; return; }
+      c.armed = null; c.tables = sel.tables.map(q => ({ label: q.label, polygon: q.poly.map(p => [Math.round(p[0] * f.w), Math.round(p[1] * f.h)]) }));
+      c.draft = []; c.check = null; c.layoutName = sel.name; c.layoutConfirm = false; c.msg = ["lay_loaded", { name: sel.name }];
+    } else if (kind === "rename") {
+      const name = nm.trim().slice(0, 60);
+      if (!sel) return;
+      if (!name) { c.msg = ["lay_need_name"]; return; }
+      sel.name = uniqueName(items.filter(x => x !== sel), name); lsSet(LK, items); c.msg = ["lay_renamed", { name: sel.name }];
+    } else if (kind === "delete") {
+      if (!sel) return;
+      if (c.armed !== "del") { c.armed = "del"; c.msg = ["lay_delete_ask", { name: sel.name }]; return; }
+      c.armed = null; lsSet(LK, items.filter(x => x !== sel)); c.laySel = null; c.msg = ["lay_deleted"];
+    } else if (kind === "export") {
+      if (!items.length) { c.msg = ["lay_none"]; return; }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "FINCH", kind: "layouts", v: 1, items: items.map(({ name, aspect, tables }) => ({ name, aspect, tables })) }, null, 1)], { type: "application/json" }));
+      a.download = "finch_layouts.json"; a.click(); c.msg = ["lay_exported"];
+    } else if (kind === "import") {
+      const file = arg;
+      if (!file) return;
+      if (file.size > 300000) { c.msg = ["lay_import_bad"]; return; }
+      file.text().then(txt => {
+        let ok = null;
+        try { const j = JSON.parse(txt); if (j && j.app === "FINCH" && j.kind === "layouts" && j.v === 1 && Array.isArray(j.items) && j.items.length >= 1 && j.items.length <= 20) { const cl = j.items.map(cleanLayout); if (cl.every(Boolean)) ok = cl; } } catch (e) { ok = null; }
+        if (!ok) c.msg = ["lay_import_bad"];
+        else { const cur = lsGet(LK); ok.forEach(x => { x.name = uniqueName(cur, x.name); cur.push(x); }); c.msg = cur.length > 30 ? ["lay_full"] : (lsSet(LK, cur.slice(0, 30)) ? ["lay_imported", { n: ok.length }] : ["lay_nostorage"]); }
+        tick(true);
+      });
+      return;
+    }
+  }
+  function layoutsHtml() {
+    const c = S.cfg, items = lsGet(LK), m = c.msg;
+    return `<div class="saved"><strong>${esc(t("lay_title"))}</strong><p class="muted small">${esc(t("lay_help"))}</p>
+      ${items.length ? `<div class="row"><select id="laysel" aria-label="${esc(t("lay_title"))}">${items.map(x => `<option value="${esc(x.id)}" ${x.id === c.laySel ? "selected" : ""}>${esc(x.name)} (${x.tables.length})</option>`).join("")}</select>
+        <button class="btn sec small" data-lay="load">${esc(t("lay_load"))}</button><button class="btn sec small" data-lay="rename">${esc(t("lay_rename"))}</button><button class="btn sec small" data-lay="delete">${esc(t("lay_delete"))}</button></div>` : `<p class="muted small">${esc(t("lay_none"))}</p>`}
+      <div class="row"><input type="text" id="laynew" maxlength="60" placeholder="${esc(t("lay_name_ph"))}" style="max-width:260px"><button class="btn sec small" data-lay="save" ${c.tables.length ? "" : "disabled"}>${esc(t("lay_save"))}</button></div>
+      <div class="row"><button class="btn sec small" data-lay="export">${esc(t("lay_export"))}</button><label class="btn sec small">${esc(t("lay_import"))}<input type="file" id="layimp" accept=".json,application/json" hidden></label></div>
+      ${m ? `<p class="hint"><strong>${esc(t(m[0], m[1]))}</strong></p>` : ""}
+      ${c.layoutName ? `<label class="opt"><input type="checkbox" id="layok" ${c.layoutConfirm ? "checked" : ""}><span>${esc(t("lay_confirm", { name: c.layoutName }))}</span></label>` : ""}</div>`;
+  }
+  function posMapsHtml() {
+    const c = S.cfg, hdr = (c.posInfo.header || []).map(h => String(h).trim().toLowerCase()), items = lsGet(PK), m = c.msg2;
+    const fits = x => Object.values(x.names).every(n => hdr.includes(String(n).trim().toLowerCase()));
+    const ok = items.filter(fits), other = items.length - ok.length;
+    return `<div class="saved"><strong>${esc(t("pm_title"))}</strong><p class="muted small">${esc(t("pm_help"))}</p>
+      ${ok.length ? ok.map(x => `<div class="row"><span>${esc(t("pm_match", { name: x.name }))}</span><button class="btn small" data-pmapply="${esc(x.id)}">${esc(t("pm_apply"))}</button><button class="btn sec small" data-pmdel="${esc(x.id)}">${esc(t("lay_delete"))}</button></div>`).join("") : `<p class="muted small">${esc(t(items.length ? "pm_nomatch" : "pm_none"))}</p>`}
+      ${other && ok.length ? `<p class="muted small">${esc(t("pm_other", { n: other }))}</p>` : ""}
+      <div class="row"><input type="text" id="pmname" maxlength="60" placeholder="${esc(t("pm_name_ph"))}" style="max-width:260px"><button class="btn sec small" id="pmsave">${esc(t("pm_save"))}</button></div>
+      ${m ? `<p class="hint"><strong>${esc(t(m[0], m[1]))}</strong></p>` : ""}</div>`;
+  }
+  function posMapAct(kind, id) {
+    const c = S.cfg, mp = c.posMap, header = c.posInfo.header, items = lsGet(PK);
+    c.msg2 = null;
+    if (kind === "save") {
+      const name = (($("#pmname") || {}).value || "").trim().slice(0, 60);
+      if (!name) { c.msg2 = ["lay_need_name"]; return; }
+      if (mp.cols.date_hour == null || mp.cols.date_hour === "") { c.msg2 = ["pm_need_time"]; return; }
+      const names = {};
+      Object.entries(mp.cols).forEach(([k, v]) => { if (v !== "" && v != null && v >= 0 && header[v]) names[k] = String(header[v]); });
+      if (items.length >= 30) { c.msg2 = ["lay_full"]; return; }
+      items.push({ id: uid(), name: uniqueName(items, name), names, dayfirst: !!mp.dayfirst, rowsBills: !!mp.rowsBills, saved: new Date().toISOString().slice(0, 10) });
+      c.msg2 = lsSet(PK, items) ? ["pm_saved"] : ["lay_nostorage"];
+    } else if (kind === "apply") {
+      const x = items.find(q => q.id === id);
+      if (!x) return;
+      const low = header.map(h => String(h).trim().toLowerCase()), cols = {};
+      for (const [k, n] of Object.entries(x.names)) { const i = low.indexOf(String(n).trim().toLowerCase()); if (i < 0) { c.msg2 = ["pm_nomatch"]; return; } cols[k] = i; }
+      mp.cols = cols; mp.dayfirst = !!x.dayfirst; mp.rowsBills = !!x.rowsBills; c.check = null; c.msg2 = ["pm_applied", { name: x.name }];
+    } else if (kind === "delete") { lsSet(PK, items.filter(q => q.id !== id)); c.msg2 = ["lay_deleted"]; }
+  }
+  const pfStatus = k => { const c = S.cfg, v = c.posMap.cols[k]; if (v === "" || v == null) return k === "date_hour" ? `<span class="pf-need">${esc(t("pf_required"))}</span>` : `<span class="muted small">${esc(t("pf_notset"))}</span>`; return String(c.posSug[k]) === String(v) ? `<span class="pf-ok">${esc(t("pf_auto"))}</span>` : `<span class="pf-need">${esc(t("pf_check"))}</span>`; };
+
+  function guideHtml() {
+    const fig = (good) => `<svg viewBox="0 0 220 150" role="img" aria-label="${esc(t(good ? "gd_good_alt" : "gd_bad_alt"))}"><rect width="220" height="150" fill="#d9d4c7"/><rect x="40" y="105" width="140" height="6" fill="#bdb6a4"/>
+      <rect x="78" y="48" width="64" height="36" rx="4" fill="#8a6a45"/><circle cx="68" cy="66" r="9" fill="#5b6f82"/><circle cx="152" cy="66" r="9" fill="#5b6f82"/><circle cx="110" cy="40" r="8" fill="#5b6f82"/><circle cx="110" cy="96" r="8" fill="#5b6f82"/>
+      <g stroke="#222" stroke-width="3" fill="#222"><circle cx="186" cy="62" r="6"/><line x1="186" y1="68" x2="186" y2="92"/><line x1="186" y1="92" x2="180" y2="108"/><line x1="186" y1="92" x2="192" y2="108"/></g>
+      <circle cx="186" cy="110" r="4" fill="#e6a100"/>
+      ${good ? `<polygon points="52,28 174,28 204,122 36,122" fill="rgba(70,130,180,.28)" stroke="#2f6fa8" stroke-width="3"/>` : `<rect x="78" y="48" width="64" height="36" fill="rgba(179,38,30,.22)" stroke="#b3261e" stroke-width="3" stroke-dasharray="6 4"/>`}</svg>`;
+    return `<details class="guide" id="guide"><summary>${esc(t("gd_title"))}</summary>
+      <div class="pair"><figure>${fig(false)}<figcaption><span class="bad">${esc(t("gd_bad"))}</span> ${esc(t("gd_bad_d"))}</figcaption></figure><figure>${fig(true)}<figcaption><span class="good">${esc(t("gd_good"))}</span> ${esc(t("gd_good_d"))}</figcaption></figure></div>
+      <p>${esc(t("gd_why"))}</p><ol>${tl("gd_steps").map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>`;
+  }
+
+  /* ---------------- live demo: prepared sample processed by the real pipeline ---------------- */
+  function demoBlocked() {
+    if (offline()) return "demo_off";
+    const L = lim();
+    if (SRV.state === "checking" || !L) return "demo_wait";
+    if (!L.demo) return "demo_na";
+    if ((SRV.health && !SRV.health.accepting) || S.busy) return "demo_busy";
+    return null;
+  }
+  async function startDemo() {
+    if (demoBlocked()) return;
+    reset(); S.busy = true; S.derr = null; tick(true);
+    try {
+      const r = await Backend.call("/api/demo", { method: "POST" }), j = await jerr(r);
+      if (!r.ok) throw j;
+      S.mode = "both"; S.name = t("demo_name"); S.job = { id: j.id, token: j.token }; S.st = j.job; S.step = 3; S.lost = 0; save(); poll();
+    } catch (e) { S.derr = errText(e && e.error ? e : { error: "network" }); }
+    S.busy = false; tick(true);
+  }
 
   /* ---------------- offline gate ---------------- */
   function offline() { return SRV.state !== "online" && SRV.state !== "checking"; }       /* offline, unreachable or blocked: submissions are disabled in all three */
@@ -186,6 +325,7 @@ const Analyze = (() => {
       if (!r.ok) throw j;
       S.cfg.posInfo = j;
       const sug = j.suggestion || {};
+      S.cfg.posSug = Object.assign({}, sug.columns || {});
       S.cfg.posMap = { h: j.header_row, cols: Object.assign({}, sug.columns || {}), pay: Object.values(sug.payments || {}), dayfirst: true, rowsBills: false };
     }
     tick(true);
@@ -342,8 +482,10 @@ const Analyze = (() => {
       : `<input type="file" data-file="${kind}" accept="${accept}">`}`;
     const prog = S.busy ? `<div class="card"><strong>${esc(t("up_progress"))}</strong>${["cctv", "pos"].filter(k => S[k]).map(k => `<div class="small">${esc(t("f_" + k))}: ${mb(S.up[k])} / ${mb(S[k].size)} MB</div><div class="bar"><i style="width:${(100 * S.up[k] / S[k].size).toFixed(1)}%"></i></div>`).join("")}
       <p class="muted small">${esc(t("up_speed", { v: (S.up.speed / 1048576).toFixed(1) }))}</p><button class="btn sec small" id="abort">${esc(t("cancel"))}</button></div>` : "";
-    return `<h1>${esc(t("nav_analyze"))}</h1><p>${badge("new", "b_new")}<span class="srvchip"></span></p>${stepsBar()}
+    return `<h1>${esc(t("nav_analyze"))}</h1><p>${badge("new", "b_new")}<span class="srvchip"></span></p>
     ${off ? downNote() : SRV.health && !SRV.health.accepting ? `<div class="note warn">${esc(t("full_msg"))}</div>` : ""}
+    ${pathCards(true)}${S.derr ? `<div class="note bad">${esc(S.derr)}</div>` : ""}
+    <h2 id="ownbox">${esc(t("path_b_t"))}</h2>${stepsBar()}
     <div class="card"><label class="f" for="rname">${esc(t("f_name"))}</label><input type="text" id="rname" maxlength="60" value="${esc(S.name)}" placeholder="${esc(t("f_name_ph"))}" ${S.busy ? "disabled" : ""}>
       <label class="f">${esc(t("f_mode"))}</label><div class="grid g3">${["cctv", "pos", "both"].map(m => `<label class="opt ${S.mode === m ? "on" : ""}"><input type="radio" name="mode" value="${m}" ${S.mode === m ? "checked" : ""} ${S.busy ? "disabled" : ""}><span><strong>${esc(t("mode_" + m))}</strong><br><span class="muted small">${esc(t("mode_" + m + "_d"))}</span></span></label>`).join("")}</div>
       ${S.mode !== "pos" ? fileRow("cctv", S.cctv, "video/*,.mp4,.mov,.avi,.mkv,.m4v") : ""}${S.mode !== "cctv" ? fileRow("pos", S.pos, ".csv,.xlsx") : ""}
@@ -363,7 +505,7 @@ const Analyze = (() => {
         <div class="grid g3"><div><label class="f">${esc(t("cfg_date"))}</label><input type="date" id="cdate" value="${esc(c.date)}"></div><div><label class="f">${esc(t("cfg_time"))}</label><input type="time" step="1" id="ctime" value="${esc(c.time)}"></div>
         <div><label class="f">${esc(t("cfg_ntables"))}</label><div class="metric"><div class="v">${c.tables.length}</div></div></div></div>
         <p class="muted small">${esc(t("cfg_video", { d: hms(dur), w: S.info.cctv ? S.info.cctv.width : "?", h: S.info.cctv ? S.info.cctv.height : "?" }))}</p>
-        <div class="note">${esc(t("cfg_zone_help"))}</div>
+        <div class="note">${esc(t("cfg_zone_help"))}</div>${guideHtml()}${layoutsHtml()}
         <div class="row"><label class="opt ${c.tool === "rect" ? "on" : ""}"><input type="radio" name="tool" value="rect" ${c.tool === "rect" ? "checked" : ""}>${esc(t("tool_rect"))}</label><label class="opt ${c.tool === "poly" ? "on" : ""}"><input type="radio" name="tool" value="poly" ${c.tool === "poly" ? "checked" : ""}>${esc(t("tool_poly"))}</label>
           ${c.tool === "poly" ? `<button class="btn sec small" id="closepoly" ${c.draft.length < 3 ? "disabled" : ""}>${esc(t("close_shape"))}</button><button class="btn sec small" id="undopt" ${c.draft.length ? "" : "disabled"}>${esc(t("undo_point"))}</button>` : ""}
           <button class="btn sec small" id="undotbl" ${c.tables.length ? "" : "disabled"}>${esc(t("undo_table"))}</button><button class="btn sec small" id="cleartbl" ${c.tables.length ? "" : "disabled"}>${esc(t("clear_tables"))}</button></div>
@@ -376,17 +518,17 @@ const Analyze = (() => {
     if (S.mode !== "cctv" && c.posInfo) {
       const m = c.posMap, info = c.posInfo, header = info.header, nHead = header.length;
       const opts = (sel) => `<option value="">${esc(t("pos_none"))}</option>` + header.map((h, i) => h === "" ? "" : `<option value="${i}" ${String(sel) === String(i) ? "selected" : ""}>${esc(t("pos_col", { n: i + 1 }))}: ${esc(h)}</option>`).join("");
-      pos = `<div class="card"><h3>${esc(t("cfg_pos"))}</h3><p class="muted small">${esc(t("pos_help"))}</p>
+      pos = `<div class="card"><h3>${esc(t("cfg_pos"))}</h3><p class="muted small">${esc(t("pos_help"))}</p>${posMapsHtml()}
         <label class="f">${esc(t("pos_header_row"))}</label><input type="number" id="phead" min="1" max="30" value="${m.h + 1}" style="max-width:120px">
         <div class="scroll"><table class="t">${info.preview.slice(0, 8).map((r, i) => `<tr class="${i === m.h ? "hl" : ""}">${r.slice(0, 10).map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</table></div>
-        <div class="grid g3">${["date_hour", "net", "gross", "discount", "bills", "customers"].map(k => `<div><label class="f">${esc(t("pf_" + k))}${k === "date_hour" ? " *" : ""}</label><select data-pf="${k}">${opts(m.cols[k])}</select></div>`).join("")}</div>
+        <div class="grid g3">${["date_hour", "net", "gross", "discount", "bills", "customers"].map(k => `<div><label class="f">${esc(t("pf_" + k))}${k === "date_hour" ? " *" : ""}</label><select data-pf="${k}">${opts(m.cols[k])}</select>${pfStatus(k)}</div>`).join("")}</div>
         <label class="opt"><input type="checkbox" id="pdf" ${m.dayfirst ? "checked" : ""}><span>${esc(t("pos_dayfirst"))}</span></label>
         <label class="opt"><input type="checkbox" id="prb" ${m.rowsBills ? "checked" : ""}><span>${esc(t("pos_rowsbills"))}</span></label><p class="muted small">${esc(t("pos_missing_note"))}</p></div>`;
     }
     const chk = c.check;
     const overlap = S.mode === "both" && chk ? `<div class="note ${chk.overlap ? "ok" : "warn"}">${esc(chk.overlap ? t("cmb_overlap_ok") : t("cmb_no_overlap"))}</div>` : "";
-    return `<h1>${esc(t("nav_analyze"))}</h1><p>${badge("new", "b_new")}<span class="srvchip"></span></p>${stepsBar()}${cctv}${pos}${overlap}${errBox()}
-      <div class="row">${c.needOk ? `<button class="btn" id="startanyway">${esc(t("btn_continue_anyway"))}</button>` : `<button class="btn" id="startbtn" ${c.saving || offline() ? "disabled" : ""}>${esc(t("btn_start"))}</button>`}<button class="btn sec" id="discard">${esc(t("btn_discard"))}</button></div>`;
+    return `<h1>${esc(t("nav_analyze"))}</h1><p>${badge("new", "b_new")}<span class="srvchip"></span></p>${stepsBar()}${cctv}${pos}${overlap}${errBox()}${c.layoutName && !c.layoutConfirm ? `<p class="muted small">${esc(t("lay_need_confirm"))}</p>` : ""}
+      <div class="row">${c.needOk ? `<button class="btn" id="startanyway">${esc(t("btn_continue_anyway"))}</button>` : `<button class="btn" id="startbtn" ${c.saving || offline() || (c.layoutName && !c.layoutConfirm) ? "disabled" : ""}>${esc(t("btn_start"))}</button>`}<button class="btn sec" id="discard">${esc(t("btn_discard"))}</button></div>`;
   }
 
   function stageList() {
@@ -467,7 +609,7 @@ const Analyze = (() => {
       body = `<p>${esc(t("exp_intro"))}</p><div class="row">${C ? `<button class="btn sec" data-dl="occupancy">${esc(t("exp_occ"))}</button>` : ""}${P ? `<button class="btn sec" data-dl="pos">${esc(t("exp_pos"))}</button>` : ""}${R.combined && R.combined.status === "ok" ? `<button class="btn sec" data-dl="combined">${esc(t("exp_cmb"))}</button>` : ""}</div>
         <div class="note warn">${esc(t("exp_expire", { h: (lim() || {}).retention_hours || 24 }))}</div><button class="btn danger" id="deldata">${esc(t("btn_delete_data"))}</button>`;
     }
-    return `<h1>${esc(S.name || R.restaurant)}</h1><p>${badge("new", "b_new")}<span class="srvchip"></span></p>${stepsBar()}
+    return `<h1>${esc(S.name || R.restaurant)}</h1><p>${badge("new", "b_new")}<span class="srvchip"></span></p>${stepsBar()}${S.st && S.st.declared && S.st.declared.demo ? `<div class="note warn"><strong>${esc(t("demo_banner_t"))}</strong> ${esc(t("demo_banner"))}</div>` : ""}
       <nav class="tabs">${tabs.map(k => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${esc(t("tab_" + k))}</button>`).join("")}</nav>${body}
       <p><button class="btn sec" id="newone">${esc(t("btn_new"))}</button></p>`;
   }
@@ -488,6 +630,8 @@ const Analyze = (() => {
     const go = $("#go"); if (go) go.onclick = startUpload;
     const rc = $("#recheck"); if (rc) rc.onclick = async () => { rc.disabled = true; await pollHealth(); };
     const ab = $("#abort"); if (ab) ab.onclick = abortUpload;
+    const dm = $("#demo"); if (dm) dm.onclick = startDemo;
+    const ow = $("#own"); if (ow) ow.onclick = () => { const e = $("#ownbox"); if (e) e.scrollIntoView({ behavior: "smooth" }); };
     if (S.step === 2) {
       const set = (id, fn) => { const e = $("#" + id); if (e) e.onclick = fn; };
       const d = $("#cdate"); if (d) d.onchange = () => { S.cfg.date = d.value; };
@@ -495,10 +639,17 @@ const Analyze = (() => {
       $$("input[name=tool]").forEach(r => r.onchange = () => { S.cfg.tool = r.value; S.cfg.draft = []; tick(true); });
       set("closepoly", closePoly); set("undopt", () => { S.cfg.draft.pop(); tick(true); }); set("undotbl", () => { S.cfg.tables.pop(); S.cfg.check = null; tick(true); });
       set("cleartbl", () => { S.cfg.tables = []; S.cfg.check = null; tick(true); });
-      $$("[data-del]").forEach(b => b.onclick = () => { S.cfg.tables.splice(+b.dataset.del, 1); tick(true); });
+      $$("[data-del]").forEach(b => b.onclick = () => { S.cfg.tables.splice(+b.dataset.del, 1); S.cfg.check = null; tick(true); });
       $$("[data-lbl]").forEach(i => i.onchange = () => { const v = i.value.trim(); if (/^[A-Za-z0-9]{1,8}$/.test(v) && !S.cfg.tables.some((x, k) => k !== +i.dataset.lbl && x.label === v)) S.cfg.tables[+i.dataset.lbl].label = v; tick(true); });
       const fs = $("#fslider"); if (fs) fs.onchange = async () => { S.cfg.frameT = +fs.value; try { await loadFrame(S.cfg.frameT); } catch (e) { S.err = [errText(e)]; } tick(true); };
       bindZones();
+      const ls = $("#laysel"); if (ls) { if (!S.cfg.laySel || !lsGet(LK).some(x => x.id === S.cfg.laySel)) S.cfg.laySel = ls.value; ls.onchange = () => { S.cfg.laySel = ls.value; S.cfg.armed = null; }; }
+      $$("[data-lay]").forEach(b => b.onclick = () => { layoutAct(b.dataset.lay); tick(true); });
+      const li = $("#layimp"); if (li) li.onchange = () => { layoutAct("import", li.files[0]); li.value = ""; };
+      const lo = $("#layok"); if (lo) lo.onchange = () => { S.cfg.layoutConfirm = lo.checked; tick(true); };
+      $$("[data-pmapply]").forEach(b => b.onclick = () => { posMapAct("apply", b.dataset.pmapply); tick(true); });
+      $$("[data-pmdel]").forEach(b => b.onclick = () => { posMapAct("delete", b.dataset.pmdel); tick(true); });
+      const pms = $("#pmsave"); if (pms) pms.onclick = () => { posMapAct("save"); tick(true); };
       if (S.cfg.posMap) {
         const m = S.cfg.posMap;
         $$("[data-pf]").forEach(s => s.onchange = () => { m.cols[s.dataset.pf] = s.value === "" ? null : +s.value; S.cfg.check = null; });
@@ -521,5 +672,5 @@ const Analyze = (() => {
     if (PAGE === "analyze" && S.step === 1 && !S.busy && S.shownState && S.shownState !== SRV.state + ":" + SRV.code && SRV.state !== "checking") { tick(true); return; }   /* the kind of message changed: redraw */
     if (PAGE === "analyze" && S.step === 1 && !S.busy) { const was = $("#go"); if (was) was.disabled = offline() || (SRV.health && !SRV.health.accepting); } }
   setTimeout(resume, 800);
-  return { render, bind, onHealth };
+  return { render, bind, onHealth, demoBlocked };
 })();

@@ -43,9 +43,11 @@ let PAGE = "home";
 
 function shell() {
   $("#top").innerHTML = `<div class="wrap"><a class="brand" href="#/home"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#2f5f8a"/><path d="M8 19c2-5 6-8 11-8 2 0 3 1 3 2l3 1-3 1c-1 5-6 9-11 8l-3 2 1-3z" fill="#fff"/><circle cx="20" cy="13" r="1.1" fill="#2f5f8a"/></svg>FINCH <small>${esc(t("prototype3"))}</small></a>
-    <nav class="main" aria-label="Main">${NAV.map(([id, k]) => `<a href="#/${id}" data-page="${id}" class="${id === PAGE ? "on" : ""}">${esc(t(k))}</a>`).join("")}</nav>
+    <button class="menu" id="menubtn" aria-expanded="false" aria-controls="mainnav">${esc(t("menu"))}</button>
+    <nav class="main" id="mainnav" aria-label="Main">${NAV.map(([id, k]) => `<a href="#/${id}" data-page="${id}" class="${id === PAGE ? "on" : ""}">${esc(t(k))}</a>`).join("")}</nav>
     <div class="lang" role="group" aria-label="Language"><button data-lang="en" class="${LANG === "en" ? "on" : ""}">EN</button><button data-lang="th" class="${LANG === "th" ? "on" : ""}">ไทย</button></div></div>`;
   $$("#top [data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+  $("#menubtn").onclick = () => { const n = $("#mainnav"), o = n.classList.toggle("open"); $("#menubtn").setAttribute("aria-expanded", o ? "true" : "false"); };
   $("#foot").innerHTML = `<div class="wrap"><p>${esc(t("foot_1"))}</p><p>${esc(t("foot_2"))}</p></div>`;
   document.documentElement.lang = LANG;
   document.title = "FINCH " + t("prototype3") + " - " + t("tagline");
@@ -74,17 +76,34 @@ function draw(keepScroll) {
   if (keepScroll) window.scrollTo(0, y);
 }
 
+/* ---------------- three ways to use FINCH (Home and Analyze) ---------------- */
+function pathCards(live) {
+  const off = typeof Analyze !== "undefined" && live ? Analyze.demoBlocked() : null;
+  const a = live
+    ? `<button class="btn" id="demo" ${off ? "disabled" : ""}>${esc(t("path_a_btn"))}</button>${off ? `<p class="muted small">${esc(t(off))}</p>` : ""}`
+    : `<a class="btn" href="#/analyze">${esc(t("path_a_btn"))}</a>`;
+  const b = live ? `<button class="btn sec" id="own">${esc(t("path_b_btn"))}</button>` : `<a class="btn sec" href="#/analyze">${esc(t("path_b_btn"))}</a>`;
+  return `<div class="grid g3 paths">
+    <div class="card"><span class="tag">A</span><h3>${esc(t("path_a_t"))}</h3><p>${esc(t("path_a_d"))}</p><p class="muted small">${esc(t("path_a_n"))}</p>${a}</div>
+    <div class="card"><span class="tag">B</span><h3>${esc(t("path_b_t"))}</h3><p>${esc(t("path_b_d"))}</p><p class="muted small">${esc(t("path_b_n"))}</p>${b}</div>
+    <div class="card"><span class="tag">C</span><h3>${esc(t("path_c_t"))}</h3><p>${esc(t("path_c_d"))}</p><p class="muted small">${esc(t("path_c_n"))}</p><a class="btn sec" href="#/example">${esc(t("path_c_btn"))}</a></div></div>`;
+}
+
 /* ---------------- HOME ---------------- */
 function renderHome() {
   const cap = (id) => `<div class="card"><h3>${esc(t("cap_" + id + "_t"))}</h3><ul>${tl("cap_" + id).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  const stage = (i) => `<div class="card">${badge(i === 1 ? "real" : "plan", i === 1 ? "b_real_now" : "b_planned")}<h3>${esc(t("road" + i + "_t"))}</h3><p>${esc(t("road" + i + "_d"))}</p></div>`;
   return `<section class="hero"><h1>${esc(t("hero_h"))}</h1><p>${esc(t("hero_p"))}</p>
     <div class="row"><a class="btn" href="#/analyze">${esc(t("cta_analyze"))}</a><a class="btn sec" href="#/example">${esc(t("cta_example"))}</a><span class="srvchip"></span></div></section>
+  <h2>${esc(t("paths_title"))}</h2>${pathCards(false)}
+  <h2>${esc(t("value_title"))}</h2><div class="grid g2">${cap("value")}<div class="card"><h3>${esc(t("cap_owner_t"))}</h3><ul>${tl("cap_owner").map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="muted small">${esc(t("cap_owner_n"))}</p></div></div>
   <h2>${esc(t("cap_title"))}</h2><div class="grid g2">${cap("cctv")}${cap("pos")}${cap("comb")}${cap("rec")}</div>
   <p class="muted small">${esc(t("cap_note"))}</p>
   <h2>${esc(t("how_title"))}</h2><div class="grid g3">${[1, 2, 3].map(i => `<div class="card"><h3>${i}. ${esc(t("how" + i + "_t"))}</h3><p>${esc(t("how" + i + "_d"))}</p></div>`).join("")}</div>
   <h2>${esc(t("case_title"))}</h2><div class="card"><h3>${esc(t("case_name"))} ${badge("real", "b_real")}</h3><p>${esc(t("case_d"))}</p><a class="btn" href="#/example">${esc(t("case_cta"))}</a></div>
-  <h2>${esc(t("future_title"))}</h2><div class="note warn"><strong>${esc(t("future_flag"))}</strong> ${esc(t("future_note"))}</div>
-  <div class="grid g3 roadmap">${tl("future_items").map(x => `<div class="card">${badge("plan", "b_planned")}<br>${esc(x)}</div>`).join("")}</div>`;
+  <h2>${esc(t("road_title"))}</h2><div class="note warn"><strong>${esc(t("future_flag"))}</strong> ${esc(t("future_note"))}</div>
+  <div class="grid g3 roadmap">${[1, 2, 3].map(stage).join("")}</div>
+  <h3>${esc(t("future_list_h"))}</h3><div class="grid g3 roadmap">${tl("future_items").map(x => `<div class="card">${badge("plan", "b_planned")}<br>${esc(x)}</div>`).join("")}</div>`;
 }
 /* ---------------- ABOUT ---------------- */
 function renderAbout() {
@@ -94,7 +113,7 @@ function renderAbout() {
     ["P2", "ab_p2_t", "ab_p2_d", SITE.p2, "ab_p2_link"],
     ["P3", "ab_p3_t", "ab_p3_d", SITE.url, "ab_p3_link"]];
   return `<h1>${esc(t("nav_about"))}</h1>
-  <nav class="tabs" aria-label="Sections">${[1, 2, 3, 4, 5, 6, 7, 8].map(i => `<button onclick="document.getElementById('ab${i}').scrollIntoView()">${esc(t("ab" + i + "_h"))}</button>`).join("")}</nav>
+  <nav class="tabs" aria-label="Sections">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => `<button onclick="document.getElementById('ab${i}').scrollIntoView()">${esc(t("ab" + i + "_h"))}</button>`).join("")}</nav>
   <h2 id="ab1">1. ${esc(t("ab1_h"))}</h2><p>${esc(t("ab1_p"))}</p>
   <h2 id="ab2">2. ${esc(t("ab2_h"))}</h2><p>${esc(t("ab2_p"))}</p>
   <h2 id="ab3">3. ${esc(t("ab3_h"))}</h2><div class="note">${esc(t("ab3_note"))}</div>${list("ab3_items")}
@@ -106,6 +125,9 @@ function renderAbout() {
   <p><strong>${esc(t("ab8_now"))}</strong> ${esc(t("ab8_now_d"))}<br><strong>${esc(t("ab8_next"))}</strong> ${esc(t("ab8_next_d"))}</p>
   <div class="grid g2 roadmap">${tl("ab8_items").map(x => { const i = x.indexOf("|"); return `<div class="card">${badge("plan", "b_planned")}<h3>${esc(x.slice(0, i))}</h3><p>${esc(x.slice(i + 1))}</p></div>`; }).join("")}</div>
   <div class="note">${esc(t("ab8_human"))}</div>
+  <h2 id="ab9">9. ${esc(t("ab9_h"))}</h2>${list("ab9_items")}
+  <h2 id="ab10">10. ${esc(t("ab10_h"))}</h2><p>${esc(t("ab10_p"))}</p><div class="scroll"><table class="t"><tr>${tl("ab10_cols").map(x => `<th>${esc(x)}</th>`).join("")}</tr><tr><td>1 min</td><td>29.8 s</td><td>2,236 MB</td></tr><tr><td>5 min</td><td>93.9 s</td><td>2,256 MB</td></tr><tr><td>10 min</td><td>179.4 s</td><td>2,260 MB</td></tr><tr><td>30 min (3 runs)</td><td>581 s, 700 s, 620 s</td><td>4,233 to 5,164 MB</td></tr></table></div><div class="note warn">${esc(t("ab10_note"))}</div>
+  <h2 id="ab11">11. ${esc(t("ab11_h"))}</h2><div class="note">${esc(t("ab11_p"))}</div>
   <p class="muted small">${esc(t("ab_concept_none"))}</p>`;
 }
 
