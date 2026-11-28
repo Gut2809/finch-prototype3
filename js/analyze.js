@@ -7,7 +7,7 @@ const Backend = {
     if (q && ["localhost", "127.0.0.1"].includes(location.hostname)) { this.url = q.replace(/\/$/, ""); this.resolved = Date.now(); return this.url; }
     const r = await fetch("backend.json?t=" + Date.now(), { cache: "no-store" });
     const j = await r.json();
-    if (!j.url) throw new Error("no backend");
+    if (!j.url) { const e = new Error("no backend"); e.kind = "offline"; throw e; }          /* the operator published "offline": a confirmed state, not a guess */
     this.url = String(j.url).replace(/\/$/, "");
     this.resolved = Date.now();
     return this.url;
@@ -24,7 +24,15 @@ const Backend = {
     try { r = await run(base); } catch (e) { base = await this.resolve(true); r = await run(base); }   /* the tunnel address may have changed after a restart */
     return r;
   },
-  async health() { const r = await this.call("/api/health", { timeout: 6000 }); if (!r.ok) throw new Error("health"); return r.json(); }
+  /* Failure kinds: "offline" = confirmed (operator published no address); "blocked" = the server or the network answered 401/403/429 (access restriction);
+     "unreachable" = no answer, timeout or a gateway error (it may be off, or something between the visitor and the server may be failing). */
+  async health() {
+    let r;
+    try { r = await this.call("/api/health", { timeout: 6000 }); }
+    catch (e) { if (e && e.kind === "offline") throw e; const x = new Error("unreachable"); x.kind = "unreachable"; throw x; }
+    if (!r.ok) { const x = new Error("health " + r.status); x.status = r.status; x.kind = [401, 403, 429].includes(r.status) ? "blocked" : "unreachable"; throw x; }
+    try { return await r.json(); } catch (e) { const x = new Error("not json"); x.kind = "blocked"; x.status = r.status; throw x; }    /* an HTML "request blocked" page */
+  }
 };
 
 const Analyze = (() => {
@@ -56,7 +64,15 @@ const Analyze = (() => {
   async function jerr(r) { try { return await r.json(); } catch (e) { return { error: "network" }; } }
 
   /* ---------------- offline gate ---------------- */
-  function offline() { return SRV.state === "offline"; }
+  function offline() { return SRV.state !== "online" && SRV.state !== "checking"; }       /* offline, unreachable or blocked: submissions are disabled in all three */
+  function downNote() {
+    if (SRV.state === "offline") return `<div class="note bad"><strong>${esc(t("offline_msg"))}</strong></div>`;
+    if (SRV.state === "unreachable" || SRV.state === "blocked") {
+      const msg = SRV.state === "blocked" ? t("msg_blocked", { code: SRV.code || "?" }) : t("msg_unreachable");
+      return `<div class="note warn"><strong>${esc(msg)}</strong><p class="small">${esc(t("msg_explore"))} <button class="btn sec small" id="recheck">${esc(t("btn_recheck"))}</button></p></div>`;
+    }
+    return "";
+  }
 
   /* ---------------- step 1: choose + upload ---------------- */
   function validateChoice() {
@@ -307,13 +323,13 @@ const Analyze = (() => {
   }
 
   function viewUpload() {
-    const off = offline();
+    const off = offline(); S.shownState = SRV.state;
     const fileRow = (kind, file, accept) => `<label class="f">${esc(t("f_" + kind))}</label>${file ? `<div class="row"><strong>${esc(file.name)}</strong><span class="muted small">${mb(file.size)} MB</span><button class="btn sec small" data-clear="${kind}" ${S.busy ? "disabled" : ""}>${esc(t("change"))}</button></div>`
       : `<input type="file" data-file="${kind}" accept="${accept}">`}`;
     const prog = S.busy ? `<div class="card"><strong>${esc(t("up_progress"))}</strong>${["cctv", "pos"].filter(k => S[k]).map(k => `<div class="small">${esc(t("f_" + k))}: ${mb(S.up[k])} / ${mb(S[k].size)} MB</div><div class="bar"><i style="width:${(100 * S.up[k] / S[k].size).toFixed(1)}%"></i></div>`).join("")}
       <p class="muted small">${esc(t("up_speed", { v: (S.up.speed / 1048576).toFixed(1) }))}</p><button class="btn sec small" id="abort">${esc(t("cancel"))}</button></div>` : "";
     return `<h1>${esc(t("nav_analyze"))}</h1><p>${badge("new", "b_new")}<span class="srvchip"></span></p>${stepsBar()}
-    ${off ? `<div class="note bad"><strong>${esc(t("offline_msg"))}</strong></div>` : SRV.health && !SRV.health.accepting ? `<div class="note warn">${esc(t("full_msg"))}</div>` : ""}
+    ${off ? downNote() : SRV.health && !SRV.health.accepting ? `<div class="note warn">${esc(t("full_msg"))}</div>` : ""}
     <div class="card"><label class="f" for="rname">${esc(t("f_name"))}</label><input type="text" id="rname" maxlength="60" value="${esc(S.name)}" placeholder="${esc(t("f_name_ph"))}" ${S.busy ? "disabled" : ""}>
       <label class="f">${esc(t("f_mode"))}</label><div class="grid g3">${["cctv", "pos", "both"].map(m => `<label class="opt ${S.mode === m ? "on" : ""}"><input type="radio" name="mode" value="${m}" ${S.mode === m ? "checked" : ""} ${S.busy ? "disabled" : ""}><span><strong>${esc(t("mode_" + m))}</strong><br><span class="muted small">${esc(t("mode_" + m + "_d"))}</span></span></label>`).join("")}</div>
       ${S.mode !== "pos" ? fileRow("cctv", S.cctv, "video/*,.mp4,.mov,.avi,.mkv,.m4v") : ""}${S.mode !== "cctv" ? fileRow("pos", S.pos, ".csv,.xlsx") : ""}
@@ -456,6 +472,7 @@ const Analyze = (() => {
     const nm = $("#rname"); if (nm) nm.oninput = () => { S.name = nm.value; };
     const cs = $("#consent"); if (cs) cs.onchange = () => { S.consent = cs.checked; };
     const go = $("#go"); if (go) go.onclick = startUpload;
+    const rc = $("#recheck"); if (rc) rc.onclick = async () => { rc.disabled = true; await pollHealth(); };
     const ab = $("#abort"); if (ab) ab.onclick = abortUpload;
     if (S.step === 2) {
       const set = (id, fn) => { const e = $("#" + id); if (e) e.onclick = fn; };
@@ -487,6 +504,7 @@ const Analyze = (() => {
     const nn = $("#newone"); if (nn) nn.onclick = () => { reset(); tick(true); };
   }
   function onHealth() { if (PAGE === "analyze" && S.step === 1) { const lb = $("#limbox"); if (lb) lb.innerHTML = limHtml(); }
+    if (PAGE === "analyze" && S.step === 1 && !S.busy && S.shownState && S.shownState !== SRV.state && SRV.state !== "checking") { tick(true); return; }   /* the kind of message changed: redraw */
     if (PAGE === "analyze" && S.step === 1 && !S.busy) { const was = $("#go"); if (was) was.disabled = offline() || (SRV.health && !SRV.health.accepting); } }
   setTimeout(resume, 800);
   return { render, bind, onHealth };

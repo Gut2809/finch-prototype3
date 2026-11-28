@@ -23,13 +23,16 @@ function srvChip() {
   const s = SRV;
   if (s.state === "checking") return `<span class="status"><i class="dot wait"></i>${esc(t("srv_checking"))}</span>`;
   if (s.state === "offline") return `<span class="status"><i class="dot off"></i>${esc(t("srv_offline"))}</span>`;
+  if (s.state === "unreachable") return `<span class="status"><i class="dot wait"></i>${esc(t("srv_unreachable"))}</span>`;
+  if (s.state === "blocked") return `<span class="status"><i class="dot wait"></i>${esc(t("srv_blocked", { code: s.code || "?" }))}</span>`;
   const h = s.health;
   const busy = h.active || h.waiting ? " - " + t("srv_busy", { n: h.waiting + h.active }) : "";
   return `<span class="status"><i class="dot ${h.accepting ? "on" : "wait"}"></i>${esc(h.accepting ? t("srv_online") : t(h.reason === "queue" ? "srv_full" : "srv_paused"))}${esc(busy)}</span>`;
 }
 function refreshChips() { $$(".srvchip").forEach(e => (e.innerHTML = srvChip())); if (typeof Analyze !== "undefined") Analyze.onHealth(); }
 async function pollHealth() {
-  try { SRV.health = await Backend.health(); SRV.state = "online"; } catch (e) { SRV.state = "offline"; SRV.health = null; }
+  try { SRV.health = await Backend.health(); SRV.state = "online"; SRV.code = null; }
+  catch (e) { SRV.state = (e && e.kind) || "unreachable"; SRV.code = e && e.status; SRV.health = null; }
   refreshChips();
 }
 

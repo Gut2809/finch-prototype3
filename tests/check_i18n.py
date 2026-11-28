@@ -29,6 +29,7 @@ D = json.loads(body)                          # the dictionary is strict JSON, s
 used -= prefixes                              # bare prefixes ("ab", "cap_", ...) are not keys; the families they build are listed here
 DYNAMIC = (["nav_home", "cmb_noclock", "s_upload", "s_config", "s_process", "s_results", "ev_none", "ev_insufficient", "f_cctv", "f_pos"]
            + [f"src_{x}" for x in ("cctv", "pos", "combined")] + ["srv_full", "srv_paused", "lim_unknown", "lim_unknown_off", "cfg_hint_rect", "cfg_hint_poly", "cfg_hint_done"]
+           + ["srv_unreachable", "srv_blocked", "msg_unreachable", "msg_blocked", "msg_explore", "btn_recheck"]
            + [f"st_{x}" for x in ("Occupied", "Empty", "Needs_Review", "Cannot_Determine")]
            + [f"stg_{x}" for x in ("queued", "validate", "pos", "detect", "occupancy", "preview", "combine", "finalize")]
            + [f"tab_{x}" for x in ("overview", "cctv", "occupancy", "pos", "combined", "events", "recs", "export")]
