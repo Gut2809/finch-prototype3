@@ -31,7 +31,7 @@ const Backend = {
     try { r = await this.call("/api/health", { timeout: 6000 }); }
     catch (e) { if (e && e.kind === "offline") throw e; const x = new Error("unreachable"); x.kind = "unreachable"; throw x; }
     if (!r.ok) { const x = new Error("health " + r.status); x.status = r.status; x.kind = [401, 403, 429].includes(r.status) ? "blocked" : "unreachable"; throw x; }
-    try { return await r.json(); } catch (e) { const x = new Error("not json"); x.kind = "blocked"; x.status = r.status; throw x; }    /* an HTML "request blocked" page */
+    try { return await r.json(); } catch (e) { const x = new Error("not json"); x.kind = "blocked"; x.status = r.status + ", unexpected page"; throw x; }    /* an HTML "request blocked" page */
   }
 };
 
@@ -323,7 +323,7 @@ const Analyze = (() => {
   }
 
   function viewUpload() {
-    const off = offline(); S.shownState = SRV.state;
+    const off = offline(); S.shownState = SRV.state + ":" + SRV.code;
     const fileRow = (kind, file, accept) => `<label class="f">${esc(t("f_" + kind))}</label>${file ? `<div class="row"><strong>${esc(file.name)}</strong><span class="muted small">${mb(file.size)} MB</span><button class="btn sec small" data-clear="${kind}" ${S.busy ? "disabled" : ""}>${esc(t("change"))}</button></div>`
       : `<input type="file" data-file="${kind}" accept="${accept}">`}`;
     const prog = S.busy ? `<div class="card"><strong>${esc(t("up_progress"))}</strong>${["cctv", "pos"].filter(k => S[k]).map(k => `<div class="small">${esc(t("f_" + k))}: ${mb(S.up[k])} / ${mb(S[k].size)} MB</div><div class="bar"><i style="width:${(100 * S.up[k] / S[k].size).toFixed(1)}%"></i></div>`).join("")}
@@ -504,7 +504,7 @@ const Analyze = (() => {
     const nn = $("#newone"); if (nn) nn.onclick = () => { reset(); tick(true); };
   }
   function onHealth() { if (PAGE === "analyze" && S.step === 1) { const lb = $("#limbox"); if (lb) lb.innerHTML = limHtml(); }
-    if (PAGE === "analyze" && S.step === 1 && !S.busy && S.shownState && S.shownState !== SRV.state && SRV.state !== "checking") { tick(true); return; }   /* the kind of message changed: redraw */
+    if (PAGE === "analyze" && S.step === 1 && !S.busy && S.shownState && S.shownState !== SRV.state + ":" + SRV.code && SRV.state !== "checking") { tick(true); return; }   /* the kind of message changed: redraw */
     if (PAGE === "analyze" && S.step === 1 && !S.busy) { const was = $("#go"); if (was) was.disabled = offline() || (SRV.health && !SRV.health.accepting); } }
   setTimeout(resume, 800);
   return { render, bind, onHealth };
