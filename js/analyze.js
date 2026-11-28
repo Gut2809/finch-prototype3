@@ -220,7 +220,12 @@ const Analyze = (() => {
     cv.onpointerdown = e => {
       const p = pt(e);
       if (S.cfg.tool === "rect") { start = p; cv.setPointerCapture(e.pointerId); }
-      else { S.cfg.draft.push(p); drawZones(); }
+      else {
+        S.cfg.draft.push(p); drawZones();
+        const cp = $("#closepoly"), up = $("#undopt");                                  /* enable the buttons as soon as they can be used, without redrawing the page */
+        if (cp) cp.disabled = S.cfg.draft.length < 3;
+        if (up) up.disabled = false;
+      }
     };
     cv.onpointermove = e => {
       if (S.cfg.tool === "rect" && start) { const p = pt(e); S.cfg.rubber = [[start[0], start[1]], [p[0], start[1]], [p[0], p[1]], [start[0], p[1]]]; drawZones(); }
