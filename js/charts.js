@@ -11,7 +11,7 @@ function axisY(max, w, top, h, left, unit) {
   let s = "";
   for (let i = 0; i <= 4; i++) {
     const y = top + h - (h * i) / 4, v = (max * i) / 4;
-    s += `<line x1="${left}" x2="${w - 8}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".12"/><text x="${left - 6}" y="${y + 4}" font-size="11" text-anchor="end">${fmt(v, max < 10 ? 1 : 0)}${unit || ""}</text>`;
+    s += `<line x1="${left}" x2="${w - 8}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".12"/><text x="${left - 6}" y="${y + 4}" font-size="11" text-anchor="end">${fmt(v, Number.isInteger(v) ? 0 : 1)}${unit || ""}</text>`;
   }
   return s;
 }

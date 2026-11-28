@@ -675,7 +675,8 @@ const I18N = {
 "ck_gnd_d": "Largest hourly difference {x}. Service charge, VAT and rounding may explain differences.",
 "ck_sort": "Rows in the file were not in time order; FINCH sorted them by hour.",
 "skip": "Skip to main content",
-"b_demo": "LIVE DEMO - new analysis of a prepared sample (sales data is synthetic)"
+"b_demo": "LIVE DEMO - new analysis of a prepared sample (sales data is synthetic)",
+"demo_title": "Live Demo"
 },
 "th": {
 "prototype3": "ต้นแบบที่ 3",
@@ -1352,6 +1353,7 @@ const I18N = {
 "ck_gnd_d": "ผลต่างรายชั่วโมงสูงสุด {x} ค่าบริการ ภาษีมูลค่าเพิ่ม และการปัดเศษอาจทำให้เกิดผลต่างได้",
 "ck_sort": "แถวในไฟล์ไม่ได้เรียงตามเวลา FINCH จึงเรียงใหม่ตามชั่วโมง",
 "skip": "ข้ามไปยังเนื้อหาหลัก",
-"b_demo": "การสาธิต - วิเคราะห์ใหม่จากตัวอย่างที่เตรียมไว้ (ข้อมูลยอดขายเป็นข้อมูลสังเคราะห์)"
+"b_demo": "การสาธิต - วิเคราะห์ใหม่จากตัวอย่างที่เตรียมไว้ (ข้อมูลยอดขายเป็นข้อมูลสังเคราะห์)",
+"demo_title": "การสาธิตสด"
 }
 };
