@@ -11,8 +11,8 @@ function t(k, p) {
   if (p) s = s.replace(/\{(\w+)\}/g, (m, n) => (p[n] !== undefined ? p[n] : m));
   return s;
 }
-/* dates: Thai readers get "1 พ.ย. 2026"; English keeps the source format */
-const TH_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."], EN_MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/* dates: Thai readers get "1 เธ.เธข. 2026"; English keeps the source format */
+const TH_MON = ["เธก.เธ.", "เธ.เธ.", "เธกเธต.เธ.", "เน€เธก.เธข.", "เธ.เธ.", "เธกเธด.เธข.", "เธ.เธ.", "เธช.เธ.", "เธ.เธข.", "เธ•.เธ.", "เธ.เธข.", "เธ.เธ."], EN_MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 function dateFmt(s) {
   if (LANG !== "th" || !s) return s;
   let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
@@ -66,7 +66,7 @@ function shell() {
   $("#top").innerHTML = `<a class="skip" href="#/${PAGE}" id="skiplink">${esc(t("skip"))}</a><div class="wrap"><a class="brand" href="#/home"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#2f5f8a"/><path d="M8 19c2-5 6-8 11-8 2 0 3 1 3 2l3 1-3 1c-1 5-6 9-11 8l-3 2 1-3z" fill="#fff"/><circle cx="20" cy="13" r="1.1" fill="#2f5f8a"/></svg>FINCH <small>${esc(t("prototype3"))}</small></a>
     <button class="menu" id="menubtn" aria-expanded="false" aria-controls="mainnav">${esc(t("menu"))}</button>
     <nav class="main" id="mainnav" aria-label="${esc(t("aria_main"))}">${NAV.map(([id, k]) => `<a href="#/${id}" data-page="${id}" class="${id === PAGE ? "on" : ""}">${esc(t(k))}</a>`).join("")}</nav>
-    <div class="lang" role="group" aria-label="${esc(t("aria_lang"))}"><button data-lang="en" class="${LANG === "en" ? "on" : ""}">EN</button><button data-lang="th" class="${LANG === "th" ? "on" : ""}">ไทย</button></div></div>`;
+    <div class="lang" role="group" aria-label="${esc(t("aria_lang"))}"><button data-lang="en" class="${LANG === "en" ? "on" : ""}">EN</button><button data-lang="th" class="${LANG === "th" ? "on" : ""}">เนเธ—เธข</button></div></div>`;
   $$("#top [data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
   $("#skiplink").onclick = e => { e.preventDefault(); const v = $("#view"); v.tabIndex = -1; v.focus(); v.scrollIntoView(); };
   $("#menubtn").onclick = () => { const n = $("#mainnav"), o = n.classList.toggle("open"); $("#menubtn").setAttribute("aria-expanded", o ? "true" : "false"); };
@@ -142,7 +142,7 @@ function renderAbout() {
   <h2 id="ab2">2. ${esc(t("ab2_h"))}</h2><p>${esc(t("ab2_p"))}</p>
   <h2 id="ab3">3. ${esc(t("ab3_h"))}</h2><div class="note">${esc(t("ab3_note"))}</div>${list("ab3_items")}
   <h2 id="ab4">4. ${esc(t("ab4_h"))}</h2><p>${esc(t("ab4_p"))}</p>${list("ab4_items")}
-  <h2 id="ab5">5. ${esc(t("ab5_h"))}</h2><div class="grid g3">${proto.map(([n, a, b, url, l]) => `<div class="card"><h3>${n} - ${esc(t(a))}</h3><p>${esc(t(b))}</p><a href="${url}" target="_blank" rel="noopener">${esc(t(l))}</a></div>`).join("")}</div>
+  <h2 id="ab5">5. ${esc(t("ab5_h"))}</h2><div class="grid g3">${proto.map(([n, a, b, url, l]) => `<div class="card"><h3>${n} - ${esc(t(a))}</h3><p>${esc(t(b))}</p><a class="cardlink" href="${url}" target="_blank" rel="noopener">${esc(t(l))}</a></div>`).join("")}</div>
   <h2 id="ab6">6. ${esc(t("ab6_h"))}</h2><p>${esc(t("ab6_p"))}</p>${list("ab6_items")}<div class="note warn">${esc(t("ab6_note"))}</div>
   <h2 id="ab7">7. ${esc(t("ab7_h"))}</h2>${list("ab7_items")}
   <h2 id="ab8">8. ${esc(t("ab8_h"))}</h2><div class="note warn"><strong>${esc(t("future_flag"))}</strong> ${esc(t("ab8_note"))}</div>
