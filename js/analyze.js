@@ -415,7 +415,7 @@ const Analyze = (() => {
     if (S.tab === "overview") {
       body = `<div class="note">${esc(t("res_notice"))}</div>${C ? `<h3>${esc(t("sec_cctv"))}</h3><div class="grid g4">${metric(t("m_avg_occ"), fmt(m.avg_occupied_tables, 1), t("of_tables", { n: C.tables }))}${metric(t("m_peak_occ"), fmt(m.peak_occupied_tables, 1), t("at", { x: clock(m.peak_at_s) }))}${metric(t("m_quiet"), fmt(m.quietest_occupied_tables, 1), t("at", { x: clock(m.quietest_at_s) }))}${metric(t("m_tables"), C.tables)}${metric(t("m_window"), hms(C.window_s))}${metric(t("m_people"), fmt(m.avg_people_detected, 1), t("people_note"))}</div>` : `<p class="muted">${esc(t("no_cctv"))}</p>`}
         ${P ? `<h3>${esc(t("sec_pos"))}</h3><div class="grid g4">${posMetrics()}</div>` : `<p class="muted">${esc(t("no_pos"))}</p>`}
-        <div class="note warn"><strong>${esc(t("limits"))}</strong><ul>${tl("res_limits").map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+        <div class="note warn"><strong>${esc(t("limits"))}</strong><ul>${tl("res_limits").filter((x, i) => R.cctv || i > 1).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
     } else if (S.tab === "cctv") {
       body = C.has_preview ? `<video controls preload="metadata" playsinline src="${Backend.url}/api/jobs/${S.job.id}/preview.mp4?token=${encodeURIComponent(S.job.token)}"></video><p>${esc(t("cctv_cap"))}</p><div class="legend">${["Occupied", "Empty", "Needs Review", "Cannot Determine"].map(s => `<span><i style="background:${COL[s]}"></i>${esc(stateName(s))}</span>`).join("")}</div>` : `<div class="note warn">${esc(t("no_preview"))}</div>`;
     } else if (S.tab === "occupancy") {
