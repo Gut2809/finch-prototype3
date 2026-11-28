@@ -193,7 +193,7 @@ const Analyze = (() => {
   function prepHtml() {
     const rows = [["2026-11-01 10:00", 1200, 1300, 100, 5, 9], ["2026-11-01 11:00", 2100, 2200, 100, 8, 15], ["2026-11-01 12:00", 3000, 3150, 150, 11, 22]];
     return `<details class="guide" id="prep"><summary>${esc(t("prep_title"))}</summary>
-      <h3>${esc(t("prep_pos_h"))}</h3><div class="scroll"><table class="t"><tr>${["Time", "Net Sales", "Gross Sales", "Discount", "Bills", "Customers"].map(x => `<th>${x}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</table></div>
+      <h3>${esc(t("prep_pos_h"))}</h3><div class="scroll"><table class="t"><tr>${tl("prep_cols").map(x => `<th>${esc(x)}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</table></div>
       <p class="muted small">${esc(t("prep_pos_note"))}</p><p>${esc(t("prep_cctv"))}</p>${guideHtml()}<p>${esc(t("prep_reuse"))}</p></details>`;
   }
   function unavailable() { return offline() || !!(SRV.health && (!SRV.health.accepting || (SRV.health.limits && !SRV.health.limits.demo))); }

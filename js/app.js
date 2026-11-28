@@ -65,8 +65,8 @@ let PAGE = "home";
 function shell() {
   $("#top").innerHTML = `<div class="wrap"><a class="brand" href="#/home"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#2f5f8a"/><path d="M8 19c2-5 6-8 11-8 2 0 3 1 3 2l3 1-3 1c-1 5-6 9-11 8l-3 2 1-3z" fill="#fff"/><circle cx="20" cy="13" r="1.1" fill="#2f5f8a"/></svg>FINCH <small>${esc(t("prototype3"))}</small></a>
     <button class="menu" id="menubtn" aria-expanded="false" aria-controls="mainnav">${esc(t("menu"))}</button>
-    <nav class="main" id="mainnav" aria-label="Main">${NAV.map(([id, k]) => `<a href="#/${id}" data-page="${id}" class="${id === PAGE ? "on" : ""}">${esc(t(k))}</a>`).join("")}</nav>
-    <div class="lang" role="group" aria-label="Language"><button data-lang="en" class="${LANG === "en" ? "on" : ""}">EN</button><button data-lang="th" class="${LANG === "th" ? "on" : ""}">ไทย</button></div></div>`;
+    <nav class="main" id="mainnav" aria-label="${esc(t("aria_main"))}">${NAV.map(([id, k]) => `<a href="#/${id}" data-page="${id}" class="${id === PAGE ? "on" : ""}">${esc(t(k))}</a>`).join("")}</nav>
+    <div class="lang" role="group" aria-label="${esc(t("aria_lang"))}"><button data-lang="en" class="${LANG === "en" ? "on" : ""}">EN</button><button data-lang="th" class="${LANG === "th" ? "on" : ""}">ไทย</button></div></div>`;
   $$("#top [data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
   $("#menubtn").onclick = () => { const n = $("#mainnav"), o = n.classList.toggle("open"); $("#menubtn").setAttribute("aria-expanded", o ? "true" : "false"); };
   $("#foot").innerHTML = `<div class="wrap"><p>${esc(t("foot_1"))}</p><p>${esc(t("foot_2"))}</p></div>`;
@@ -136,7 +136,7 @@ function renderAbout() {
     ["P2", "ab_p2_t", "ab_p2_d", SITE.p2, "ab_p2_link"],
     ["P3", "ab_p3_t", "ab_p3_d", SITE.url, "ab_p3_link"]];
   return `<h1>${esc(t("nav_about"))}</h1>
-  <nav class="tabs" aria-label="Sections">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => `<button onclick="jumpTo('ab${i}')">${esc(t("ab" + i + "_h"))}</button>`).join("")}</nav>
+  <nav class="tabs" aria-label="${esc(t("aria_sections"))}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => `<button onclick="jumpTo('ab${i}')">${esc(t("ab" + i + "_h"))}</button>`).join("")}</nav>
   <h2 id="ab1">1. ${esc(t("ab1_h"))}</h2><p>${esc(t("ab1_p"))}</p>
   <h2 id="ab2">2. ${esc(t("ab2_h"))}</h2><p>${esc(t("ab2_p"))}</p>
   <h2 id="ab3">3. ${esc(t("ab3_h"))}</h2><div class="note">${esc(t("ab3_note"))}</div>${list("ab3_items")}
@@ -149,7 +149,7 @@ function renderAbout() {
   <div class="grid g2 roadmap">${tl("ab8_items").map(x => { const i = x.indexOf("|"); return `<div class="card">${badge("plan", "b_planned")}<h3>${esc(x.slice(0, i))}</h3><p>${esc(x.slice(i + 1))}</p></div>`; }).join("")}</div>
   <div class="note">${esc(t("ab8_human"))}</div>
   <h2 id="ab9">9. ${esc(t("ab9_h"))}</h2>${list("ab9_items")}
-  <h2 id="ab10">10. ${esc(t("ab10_h"))}</h2><p>${esc(t("ab10_p"))}</p><div class="scroll"><table class="t"><tr>${tl("ab10_cols").map(x => `<th>${esc(x)}</th>`).join("")}</tr><tr><td>1 min</td><td>29.8 s</td><td>2,236 MB</td></tr><tr><td>5 min</td><td>93.9 s</td><td>2,256 MB</td></tr><tr><td>10 min</td><td>179.4 s</td><td>2,260 MB</td></tr><tr><td>30 min (3 runs)</td><td>581 s, 700 s, 620 s</td><td>4,233 to 5,164 MB</td></tr></table></div><div class="note warn">${esc(t("ab10_note"))}</div>
+  <h2 id="ab10">10. ${esc(t("ab10_h"))}</h2><p>${esc(t("ab10_p"))}</p><div class="scroll"><table class="t"><tr>${tl("ab10_cols").map(x => `<th>${esc(x)}</th>`).join("")}</tr><tr><td>${esc(t("bm_min", { n: 1 }))}</td><td>${esc(t("bm_s", { n: "29.8" }))}</td><td>2,236 MB</td></tr><tr><td>${esc(t("bm_min", { n: 5 }))}</td><td>${esc(t("bm_s", { n: "93.9" }))}</td><td>2,256 MB</td></tr><tr><td>${esc(t("bm_min", { n: 10 }))}</td><td>${esc(t("bm_s", { n: "179.4" }))}</td><td>2,260 MB</td></tr><tr><td>${esc(t("bm_runs", { n: 30 }))}</td><td>${esc("581, 700, 620 " + t("bm_s", { n: "" }).trim())}</td><td>4,233 to 5,164 MB</td></tr></table></div><div class="note warn">${esc(t("ab10_note"))}</div>
   <h2 id="ab11">11. ${esc(t("ab11_h"))}</h2><div class="note">${esc(t("ab11_p"))}</div>
   <p class="muted small">${esc(t("ab_concept_none"))}</p>`;
 }
